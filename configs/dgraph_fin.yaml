@@ -55,3 +55,40 @@ inference_pipeline:
   strict_pit_mode: true
   time_window_step: 1
   prefetch_batches: true
+
+sign_initialization:
+  enable_cosine_similarity: true
+  epsilon: 1e-8             # 防止分母為零的極小值
+  clip_bounds: [-1.0, 1.0]  # 權重截斷範圍，確保數值穩定性
+
+# 註解掉的是舊版的設定
+domain_rules:
+  enable_homophilic_overwrite: true
+  overwrite_weight: 1.0
+  # 在 DGraph-Fin 匿名的 17 維特徵中，我們假設索引 [0, 1, 2] 為設備/IP/共犯帳戶特徵
+  critical_feature_indices: [0, 1, 2]
+  # 浮點數比對容差 (避免 float32 精度問題導致比對失敗)
+  match_tolerance: 1e-5
+  # --- 5.5 多維度異質偽裝強制覆寫設定 ---
+  enable_heterophilic_overwrite: true
+  hetero_overwrite_weight: -1.0
+  # 填入 5.4 階段找出的 Top 3 特徵
+  hetero_anomaly_features: [6, 8, 2]
+  # 填入您 Grid Search 找出的黃金甜蜜點
+  hetero_src_high_threshold: 5.7
+  hetero_dst_low_threshold: -0.8
+
+divergence_profiling:
+  enable_auto_profiling: true
+  top_k_features: 3         # 我們要自動萃取最具鑑別度的前 3 個特徵
+  metric: "mean_difference" # 使用類別均值絕對差作為評估標準
+
+temperature_scaling:
+  enable_scaling: true
+  tau: 1.0  # 溫度係數：<1.0 會使分佈向兩極銳化，>1.0 會平滑柔和化
+
+# 全域符號圖體檢設定
+global_audit:
+  enable_audit: true
+  # 判定為「專家干預」的絕對值容差
+  expert_tolerance: 1e-6
