@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+data/
+Miniconda3-latest-Linux-x86_64.sh
+data/raw/dgraphfin.npz

@@ -1,0 +1,57 @@
+# configs/dgraph_fin.yaml
+dataset:
+  name: "DGraph-Fin"
+  raw_data_path: "data/raw/dgraphfin.npz"
+  is_directed: true
+  total_nodes: 3700550
+
+temporal_splits:
+  warmup_end: 51
+  train_end: 452
+  val_end: 596
+  test_end: 821
+
+graph_construction:
+  keep_unlabeled_edges: true 
+  enforce_strict_snapshot: true
+
+feature_engineering:
+  add_historical_degrees: true
+  degree_types: ['in', 'out', 'total']
+
+# 新增：防護網與稽核設定
+audit_pipeline:
+  enable_strict_leakage_audit: true
+  halt_on_failure: true # 發生穿越時是否強制中斷程式 (Exception)
+
+model:
+  name: "DS-GBDT"
+  learning_rate: 0.05
+
+# 底層矩陣與記憶體佈局設定
+matrix_construction:
+  format: "coo"
+  default_edge_weight: 1.0  # 初始權重 (後續將透過異質性分析轉為 Signed 權重)
+  dtype_index: "int32"      # 節點 ID 範圍在 400 萬內，int32 綽綽有餘
+  dtype_weight: "float32"   # 節點權重不需要 float64，節省一半記憶體
+  slicing_engine: "searchsorted_view"
+  spmv_format: "csr"
+
+# 動態正則化閘門設定
+regularization_gating:
+  enable_adaptive_lambda: true
+  base_lambda: 0.1
+  # 預熱閾值設定：當網路邊數小於此值時，視為雜訊期，關閉正則化
+  burn_in_min_edges: 500000
+
+# 動態度數追蹤與正規化設定
+degree_normalization:
+  # epsilon: 1e-8             # 極小值防護，防止除以零
+  norm_type: "symmetric"    # 對稱正規化 D^{-1/2} A D^{-1/2}
+  use_pseudoinverse: true  # 修正：捨棄 epsilon，改用偽反矩陣防護
+
+# 非同步快照管線設定
+inference_pipeline:
+  strict_pit_mode: true
+  time_window_step: 1
+  prefetch_batches: true
