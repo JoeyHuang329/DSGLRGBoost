@@ -109,7 +109,26 @@ class DGraphFinLoader(BaseTemporalGraphLoader):
             self._raw_edges = self._raw_edges[~invalid_mask]
             
         self._raw_edges = self._raw_edges.sort_values(by='timestamp').reset_index(drop=True)
-        self._node_birth_times = all_nodes_time.values # 保存對齊後的節點誕生時間
+        
+        print("[Loader] 正在精確計算與對齊節點誕生時間 (Node Birth Times)...")
+        
+        # 1. 分別計算節點作為發起方 (source) 與接收方 (target) 的最早時間
+        min_src_time = self._raw_edges.groupby('source')['timestamp'].min()
+        min_dst_time = self._raw_edges.groupby('target')['timestamp'].min()
+        
+        # 2. 合併兩者並取絕對最小值 (確保抓到該節點的"初次曝光"時間)
+        birth_series = pd.concat([min_src_time, min_dst_time], axis=1).min(axis=1)
+        
+        # 3. 【致命臭蟲修復區】絕對不能直接拿 birth_series.values！
+        # 必須以總節點數為基底建立陣列，將算出的時間映射到正確的 Node ID 索引上。
+        total_nodes = self.config['dataset']['total_nodes']
+        node_birth_times = np.full(total_nodes, np.inf) 
+        
+        # 透過 Pandas 的 Index (即 Node ID) 精確賦值
+        node_birth_times[birth_series.index] = birth_series.values
+        
+        # 存回實例變數
+        self._node_birth_times = node_birth_times
 
         connected_nodes = np.unique(np.concatenate([
             self._raw_edges['source'].values, 

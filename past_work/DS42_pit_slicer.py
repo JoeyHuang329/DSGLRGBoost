@@ -3,6 +3,7 @@ import numpy as np
 import time
 from typing import Dict, Any, Tuple
 
+# utils/pit_slicer.py
 class ZeroCopyPITSlicer:
     """
     PIT 零拷貝切片引擎。

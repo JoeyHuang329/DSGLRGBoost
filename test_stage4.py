@@ -2,11 +2,8 @@ import numpy as np
 import yaml
 import time
 from data_loaders.dgraph_loader import DGraphFinLoader
-from utils.DS33_graph_ops import TemporalGraphBuilder
-from utils.DS41_coo_builder import TemporalCOOBuilder
-from utils.DS42_pit_slicer import ZeroCopyPITSlicer
-from utils.DS43_csr_constructor import DynamicCSRConstructor
-from utils.DS44_adaptive_regularization import TopologicalGatingFunction
+from utils.DSL3_oot_split import TemporalGraphBuilder
+from utils.DSL4_pit_csr import TemporalCOOBuilder, ZeroCopyPITSlicer, DynamicCSRConstructor, TopologicalGatingFunction
 
 def test_coo_preallocation():
     # 1. 初始化與資料載入 (從頭開始)
@@ -67,7 +64,7 @@ def test_zero_copy_slicing():
     
     slicer = ZeroCopyPITSlicer(config, rows, cols, weights, times)
     
-    target_T = 452  # 模擬推論進行到 T=452 (Train 的結尾)
+    target_T = 395  # 模擬推論進行到 T=452 (Train 的結尾)
     
     # --- 效能測試開始 ---
     start_time = time.perf_counter()
@@ -112,8 +109,8 @@ def test_dynamic_csr_reconstruction():
     print(" ⚡ 動態圖快照重建極限測試 (Dynamic CSR Reconstruction)")
     print("="*65)
     
-    # 模擬推論期進入到 T=452 (Train 末期) 與 T=596 (Val 末期)
-    target_times = [452, 596]
+    # 模擬推論期進入到 T=395 (Train 末期) 與 T=511 (Val 末期)
+    target_times = [395, 511]
     
     for T in target_times:
         print(f"\n[模擬推論時間點: T = {T}]")
