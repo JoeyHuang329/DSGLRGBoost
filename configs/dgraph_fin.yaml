@@ -104,6 +104,8 @@ laplacian_generation:
     clip_bounds: [-1.0, 1.0]  # 物理張力邊界，確保非對角線推拉力不超過自體能量
     eliminate_zeros: true     # 剔除結構零值
     sort_indices: true        # 強制記憶體連續性排序，防 Cache Miss
+  normalization: "symmetric"
+  self_loop_weight: 1.0
 
 # 目標函數與梯度優化設定
 objective_function:
@@ -112,13 +114,20 @@ objective_function:
     gamma: 2.0      # 聚焦參數：值越大，對簡單樣本的梯度抑制越強
     alpha: 0.75     # 類別權重：因為詐騙 (1) 極少，我們賦予 0.75 的高權重，正常 (0) 為 0.25
     epsilon: 1e-6   # 防止 log(0) 與數值溢位的安全下界
+  laplacian_regularization:
+    # 絕對凸性防護的下限值，確保 XGBoost 牛頓法不崩潰
+    hessian_convexity_epsilon: 1e-5
   gradient_clip: 15.0 # 全局梯度截斷防護，防止拓樸力場過大導致樹模型分裂崩潰
   lagged_caching:
     enable: true
     # initial_logit: 0.0  # 未知節點的預設 Logit，0.0 對應機率 0.5
-    prior_fraud_ratio: 0.0127  # 替換原有的 initial_logit: 0.0
-    # --- 新增 8.3 EMA 平滑與動態排程設定 ---
+    prior_fraud_ratio: 0.0134  # 替換原有的 initial_logit: 0.0
     use_ema: true
-    ema_alpha_init: 0.1      # 前期 alpha 極小，高度依賴歷史快取 (保守漸進)
+    ema_alpha_init: 0.10      # 前期 alpha 極小，高度依賴歷史快取 (保守漸進)
     ema_alpha_final: 0.85    # 後期 alpha 放大，高度信任當前預測 (拓樸張力全開)
-    ema_warmup_rounds: 20    # 動態排程的過渡期 (前 20 棵樹)
+    ema_warmup_rounds: 20    # 動態排程的過渡期 (前 20 棵樹)，EMA 預熱的迭代輪數
+
+topological_gating:
+  min_nnz_threshold: 5000     # 最少需要 5000 條邊，拓樸梯度才准許介入
+  lambda_base: 0.1            # 基礎正則化強度
+  warmup_strategy: "linear"   # 閘門開啟方式：直接開啟或線性增加

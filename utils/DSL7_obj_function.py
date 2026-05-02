@@ -4,8 +4,7 @@ from typing import Tuple, Dict, Any, Callable
 
 class FocalLossEngine:
     """
-    階段 7.1：Focal Loss 基礎防線建置。
-    負責純表格特徵的局部梯度 (g) 與二階導數 (h) 的極速計算。
+    階段 9.3: 向量化 Focal Loss 基礎梯度計算引擎
     """
     def __init__(self, config: Dict[str, Any]):
         loss_config = config.get('objective_function', {}).get('focal_loss', {})
@@ -13,73 +12,99 @@ class FocalLossEngine:
         self.alpha = float(loss_config.get('alpha', 0.75))
         self.eps = float(loss_config.get('epsilon', 1e-6))
 
-    def compute_focal_derivatives(self, preds: np.ndarray, labels: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """
-        計算 Focal Loss 對 logits (f_i) 的一階與二階導數。
-        
-        參數:
-            preds: 模型輸出的 Logits 陣列 (未經過 Sigmoid)
-            labels: 真實標籤陣列 (0 或 1)
-            
-        回傳:
-            g: 一階梯度陣列 (Gradient)
-            h: 二階導數陣列 (Hessian)
-        """
-        # 1. Sigmoid 轉換與極端值防護
-        p = 1.0 / (1.0 + np.exp(-preds))
+    def compute_focal_derivatives(self, logits: np.ndarray, labels: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        p = 1.0 / (1.0 + np.exp(-logits))
         p = np.clip(p, self.eps, 1.0 - self.eps)
-        
         y = labels.astype(np.float32)
         
-        # 預配置記憶體連續的返回陣列
-        g = np.zeros_like(preds, dtype=np.float32)
-        h = np.zeros_like(preds, dtype=np.float32)
+        g = np.zeros_like(logits, dtype=np.float32)
+        h = np.zeros_like(logits, dtype=np.float32)
         
-        # 建立向量化遮罩
         pos_mask = (y == 1)
         neg_mask = (y == 0)
         
-        # ---------------------------------------------------------
-        # 2. 針對正樣本 (Fraud) 的梯度計算
-        # ---------------------------------------------------------
         if np.any(pos_mask):
             p_pos = p[pos_mask]
             log_p = np.log(p_pos)
-            
-            # 計算一階梯度 g1
             term1_pos = self.gamma * p_pos * log_p - (1.0 - p_pos)
             g[pos_mask] = self.alpha * np.power(1.0 - p_pos, self.gamma) * term1_pos
-            
-            # 計算二階導數 h1
             term2_pos = -self.gamma * (self.gamma * p_pos * log_p - 1.0 + p_pos) + \
                         (1.0 - p_pos) * (self.gamma * log_p + self.gamma + 1.0)
             h[pos_mask] = self.alpha * p_pos * np.power(1.0 - p_pos, self.gamma) * term2_pos
 
-        # ---------------------------------------------------------
-        # 3. 針對負樣本 (Normal) 的梯度計算
-        # ---------------------------------------------------------
         if np.any(neg_mask):
             p_neg = p[neg_mask]
             log_1_p = np.log(1.0 - p_neg)
-            
-            # 計算一階梯度 g0
             term1_neg = p_neg - self.gamma * (1.0 - p_neg) * log_1_p
             g[neg_mask] = (1.0 - self.alpha) * np.power(p_neg, self.gamma) * term1_neg
-            
-            # 計算二階導數 h0
             term2_neg = self.gamma * (p_neg - self.gamma * (1.0 - p_neg) * log_1_p) + \
                         p_neg * (1.0 + self.gamma * log_1_p + self.gamma)
             h[neg_mask] = (1.0 - self.alpha) * np.power(p_neg, self.gamma) * (1.0 - p_neg) * term2_neg
 
-        # ---------------------------------------------------------
-        # 4. 樹模型結構防護 (Hessian Positivity)
-        # ---------------------------------------------------------
-        # Focal Loss 的精確 Hessian 可能小於零，這會導致 GBDT 無法尋找最佳切分點。
-        # 強制執行底部裁切，保證目標函數的凸性與分裂增益計算的穩定性。
         h = np.clip(h, a_min=self.eps, a_max=None)
-        
         return g, h
-    
+
+class SpMVTopologicalEngine:
+    """
+    階段 9.4: 極速 SpMV 拓樸梯度推演引擎
+    """
+    def __init__(self, config: Dict[str, Any]):
+        self.clip_val = float(config.get('objective_function', {}).get('gradient_clip', 15.0))
+
+    def compute_topological_derivatives(self, 
+                                        f_global_t_minus_1: np.ndarray, 
+                                        L_tilde: sp.csr_matrix, 
+                                        d_bar: np.ndarray,
+                                        lambda_t: float) -> Tuple[np.ndarray, np.ndarray]:
+        if lambda_t == 0.0:
+            g_topo_global = np.zeros_like(f_global_t_minus_1, dtype=np.float32)
+            h_topo_global = np.zeros_like(d_bar, dtype=np.float32)
+            return g_topo_global, h_topo_global
+
+        g_topo_global = lambda_t * L_tilde.dot(f_global_t_minus_1)
+        # 梯度裁剪 (Gradient Clipping)：防止單一節點的極端推斥力導致梯度爆炸
+        g_topo_global = np.clip(g_topo_global, -self.clip_val, self.clip_val)
+
+        h_topo_global = lambda_t * d_bar
+
+        return g_topo_global.astype(np.float32), h_topo_global.astype(np.float32)
+
+class GlobalGradientAssembler:
+    """
+    階段 9.5 & 9.6: 全局梯度降維、融合、凸性防護與 C-Contiguous 記憶體回傳
+    """
+    def __init__(self, config: Dict[str, Any]):
+        self.eps = float(config.get('objective_function', {}).get('focal_loss', {}).get('epsilon', 1e-5))
+
+    def assemble_and_shield(self, 
+                            g_focal_batch: np.ndarray, 
+                            h_focal_batch: np.ndarray, 
+                            g_topo_global: np.ndarray, 
+                            h_topo_global: np.ndarray, 
+                            active_indices: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        
+        # 1. 維度降解 (Global -> Batch Space)
+        g_topo_batch = g_topo_global[active_indices]
+        h_topo_batch = h_topo_global[active_indices]
+
+        # 2. 雙重力場融合 (Force Superposition)
+        g_total_batch = g_focal_batch + g_topo_batch
+        h_total_batch = h_focal_batch + h_topo_batch
+
+        # 3. 階段 9.5: 終極凸性防護 (Convexity Shield)
+        h_total_batch = np.clip(h_total_batch, a_min=self.eps, a_max=None)
+        
+        assert np.all(h_total_batch >= self.eps), "致命錯誤 (Stage 9.5)：Hessian 凸性防護失效！"
+        assert not np.any(np.isnan(g_total_batch)), "致命錯誤 (Stage 9.5)：總梯度出現 NaN！"
+
+        # 4. 階段 9.6: 記憶體佈局強制轉換 (Memory C-Contiguous Guard)
+        # 由於 numpy 的 advanced indexing (如 global[active_indices]) 可能會回傳 non-contiguous 的陣列
+        # 若直接將其傳給 XGBoost 的 C++ 引擎，將會引發不可預期的崩潰
+        g_final = np.ascontiguousarray(g_total_batch, dtype=np.float32)
+        h_final = np.ascontiguousarray(h_total_batch, dtype=np.float32)
+
+        return g_final, h_final
+
 class TopologicalGradientEngine:
     """
     階段 7.2：動態符號圖拉普拉斯正則化梯度運算引擎。
@@ -130,62 +155,7 @@ class TopologicalGradientEngine:
         h_topo = (lambda_t * L_diag).astype(np.float32)
 
         return g_topo, h_topo
-    
-class GlobalGradientAssembler:
-    """
-    階段 7.3 & 7.4：全局梯度之 SpMV 聚合引擎與 Hessian 凸性防護。
-    結合 Focal Loss 與 Signed Laplacian 的梯度，並導入絕對度數對角線近似法。
-    (已修正維度對齊：支援 Global Topology -> Batch Fusion)
-    """
-    def __init__(self, config: Dict[str, Any]):
-        self.config = config.get('objective_function', {})
-        self.clip_val = float(self.config.get('gradient_clip', 15.0))
-        self.eps = float(self.config.get('focal_loss', {}).get('epsilon', 1e-6))
 
-    def assemble_gradients(self, 
-                           preds_global: np.ndarray, 
-                           g_focal_batch: np.ndarray, 
-                           h_focal_batch: np.ndarray, 
-                           L_tilde: sp.csr_matrix, 
-                           d_bar: np.ndarray, 
-                           lambda_t: float,
-                           active_indices: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """
-        執行 O(|E|) 的 SpMV 運算，精準裁切回 Batch 維度後，融合雙邊梯度。
-        """
-        # 1. 預熱期防護：若網路拓樸尚未成熟，退化為純表格模型
-        if lambda_t == 0.0:
-            return g_focal_batch.copy(), h_focal_batch.copy()
-
-        # ---------------------------------------------------------
-        # 2. 拓樸梯度 SpMV 運算 (Global 空間)
-        # ---------------------------------------------------------
-        # 算出來的 g_topo_global 與 h_topo_global 長度均為 N_global (3.7M)
-        g_topo_global = lambda_t * L_tilde.dot(preds_global)
-        h_topo_global = (lambda_t * d_bar).astype(np.float32)
-
-        # ---------------------------------------------------------
-        # 3. 核心修正：維度降解 (Global -> Batch 空間)
-        # ---------------------------------------------------------
-        # 只有當前訓練批次的節點，才需要被 GBDT 更新
-        g_topo_batch = g_topo_global[active_indices]
-        h_topo_batch = h_topo_global[active_indices]
-
-        # ---------------------------------------------------------
-        # 4. 雙重力場融合與工業級安全防線 (Batch 空間)
-        # ---------------------------------------------------------
-        # 此時兩邊的維度完全對齊，皆為 N_batch
-        g_total = g_focal_batch + g_topo_batch
-        h_total = h_focal_batch + h_topo_batch
-
-        # (A) 一階梯度截斷：防止極端推拉力導致梯度爆炸
-        g_total = np.clip(g_total, -self.clip_val, self.clip_val)
-        
-        # (B) 二階導數底部裁切：確保整體目標函數絕對具備凸性
-        h_total = np.clip(h_total, a_min=self.eps, a_max=None)
-
-        return g_total.astype(np.float32), h_total.astype(np.float32)
-    
 class LaggedStateCache:
     """
     階段 7.5：梯度解耦與延遲預測狀態快取引擎 (Lagged State Caching)。
@@ -297,6 +267,54 @@ class LaplacianObjectiveWrapper:
             
         return custom_objective
 
+class DynamicPITObjectiveWrapper:
+    def __init__(self, config, cache_manager, focal_engine, topo_engine):
+        self.config = config
+        self.cache_manager = cache_manager
+        self.focal_engine = focal_engine
+        self.topo_engine = topo_engine
+        self.eps_h = float(config.get('objective_function', {})
+                               .get('laplacian_regularization', {})
+                               .get('hessian_convexity_epsilon', 1e-5))
+        self.L_tilde_T = None
+        self.d_bar_T = None          # ← 新增
+        self.lambda_T = 0.0
+        self.active_indices = None
+
+    def update_graph_context(self,
+                             L_tilde_T: sp.csr_matrix,
+                             d_bar_T: np.ndarray,        # ← 新增
+                             lambda_T: float,
+                             active_indices: np.ndarray):
+        self.L_tilde_T = L_tilde_T
+        self.d_bar_T = d_bar_T                           # ← 新增
+        self.lambda_T = lambda_T
+        self.active_indices = active_indices
+
+    def __call__(self, preds_batch, dtrain):
+        labels_batch = dtrain.get_label()
+
+        g_focal_batch, h_focal_batch = self.focal_engine.compute_focal_derivatives(
+            preds_batch, labels_batch)
+
+        f_global = self.cache_manager.get_global_state()
+
+        g_topo_global, h_topo_global = self.topo_engine.compute_topological_derivatives(
+            f_global_t_minus_1=f_global,
+            L_tilde=self.L_tilde_T,
+            d_bar=self.d_bar_T,          # ← 補上遺漏的參數
+            lambda_t=self.lambda_T
+        )
+
+        g_topo_batch = g_topo_global[self.active_indices]
+        h_topo_batch = h_topo_global[self.active_indices]
+
+        g_total_batch = g_focal_batch + g_topo_batch
+        h_total_batch = h_focal_batch + h_topo_batch
+        h_total_batch = np.maximum(h_total_batch, self.eps_h)
+
+        return g_total_batch, h_total_batch
+
 class GradientQAAuditor:
     """
     階段 7.6：數值梯度精準校驗器 (Finite Difference QA)。
@@ -392,7 +410,3 @@ class GradientQAAuditor:
         else:
             print("-" * 60)
             print(" X 校驗失敗。請回頭檢查 DS71 或 DS73 的推導與陣列維度。")
-
-# 修正建議： 
-    # 為了對齊你的架構設計理念，建議將 assemble_gradients 的邏輯拆解。讓 Assembler（或 Topological Engine）只負責產出 (N_global,) 的拓樸梯度；
-        # 接著由 LaggedStateCache 負責降維裁切為 (N_batch,)；最後由 Wrapper 負責將 Focal 梯度與 Batch 拓樸梯度相加。這樣模組的邊界會更加清晰。
