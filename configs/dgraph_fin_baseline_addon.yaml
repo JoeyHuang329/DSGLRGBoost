@@ -1,0 +1,22 @@
+# ────────────────────────────────────────────────────────────────────────────
+# 在現有的 dgraph_fin.yaml 中，於 model: 區塊之後加入以下新區塊：
+# ────────────────────────────────────────────────────────────────────────────
+
+# 11.3 Baseline A：純表格 XGBoost 超參數
+# 這些設定只被 models/baselines/tabular_xgboost.py 讀取，
+# 不影響主模型 train.py 的任何行為。
+baseline_xgboost:
+  # 樹結構
+  max_depth:            6       # 比主模型（4）稍深，給予純表格模型充足的表達力
+  learning_rate:        0.05    # 保守學習率，配合 early stopping
+  subsample:            0.8     # 行採樣：每棵樹隨機使用 80% 訓練樣本
+  colsample_bytree:     0.8     # 列採樣：每棵樹隨機使用 80% 特徵（共 17 維）
+  min_child_weight:     5       # 最小葉節點樣本數，防止對稀少詐騙節點過擬合
+
+  # 正則化
+  reg_alpha:            0.1     # L1 正則化（稀疏化特徵權重）
+  reg_lambda:           1.0     # L2 正則化（標準 XGBoost 預設值）
+
+  # 訓練控制
+  num_boost_round:      500     # 最大樹棵數上限（early stopping 通常提早停止）
+  early_stopping_rounds: 30     # 連續 30 棵樹 Val AUCPR 無改善則停止

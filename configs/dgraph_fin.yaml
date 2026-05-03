@@ -27,6 +27,21 @@ audit_pipeline:
 model:
   name: "DS-GBDT"
   learning_rate: 0.05
+  max_depth: 6           # 批次視窗訓練後樣本數充足，可用更深的樹捕捉高階交互作用
+  min_child_weight: 5    # 防止稀疏詐騙樣本在葉節點產生不穩定分裂
+  subsample: 0.8         # 行抽樣，防過擬合並加速訓練
+  colsample_bytree: 0.8  # 列抽樣，增加特徵多樣性
+  reg_alpha: 0.1         # L1 正則化，與純 XGBoost 基準對齊
+
+# 批次視窗訓練策略 (v3 新增)
+training:
+  batch_window_size: 20           # 每個訓練視窗跨越的時間步數（344步 / 20 ≈ 17個視窗）
+  num_boost_round_per_window: 20  # 每個視窗訓練的樹數，預期總樹數 ≈ 340
+  num_final_boost_rounds: 100     # Phase 10.3 全集收斂階段的額外樹數
+  # 調參建議：
+  #   - batch_window_size 越大 → 每批樣本越多，每棵樹學習越充分，但圖快照時效性降低
+  #   - num_boost_round_per_window 越多 → 對當前視窗過擬合風險增加，學習率應相應降低
+  #   - num_final_boost_rounds 提供全集收斂機會，是與基準「全集訓練」對齊的關鍵
 
 # 底層矩陣與記憶體佈局設定
 matrix_construction:
@@ -42,7 +57,7 @@ regularization_gating:
   enable_adaptive_lambda: true
   base_lambda: 0.1
   # 預熱閾值設定：當網路邊數小於此值時，視為雜訊期，關閉正則化
-  burn_in_min_edges: 500000
+  burn_in_min_edges: 10000   # 降低閾值（原 500000），讓拓樸梯度從早期視窗開始作用
 
 # 動態度數追蹤與正規化設定
 degree_normalization:
