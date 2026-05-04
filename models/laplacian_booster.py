@@ -49,30 +49,15 @@ class LaplacianObjectiveFactory:
 
     def _calibrate_logits(self, preds: np.ndarray) -> np.ndarray:
         """
-        階段 9.2: 預測值空間校準 (Logits Calibration)
-        
-        [工程脈絡]
-        確保傳入的 preds 絕對是未經過 Sigmoid 轉換的 Logits (Margin)。
-        若發現傳入的是機率值 p_i，則透過反函數 f_i = ln(p_i / (1 - p_i)) 將其推回 Logits 空間。
+        [v2 安全版] 完全信任 XGBoost custom_obj API 契約：
+        當 obj=custom_obj 時，preds 一律是 raw margin (logits)。
+        僅在使用者透過 YAML 顯式設定 force_prob_to_logit=True 時才轉換。
         """
-        # 探針邏輯 (Heuristic Probe)：若數值全數落在 [0, 1] 區間，且不全為 0.0 (因 base_score=0.5 的 logit 是 0.0)，
-        # 則極高機率底層引擎傳入了 Sigmoid 機率值。
-        is_probability_space = False
-        if self.force_prob_to_logit:
-            is_probability_space = True
-        elif np.all(preds >= 0.0) and np.all(preds <= 1.0) and np.any(preds != 0.0):
-            is_probability_space = True
-            
-        if is_probability_space:
-            # 加入微小容差 epsilon 防止 log(0) 導致數值爆炸 (NaN/Inf)
-            eps = 1e-7
-            p_safe = np.clip(preds, eps, 1.0 - eps)
-            # 數學反推：Logit = ln(Odds) = ln(p / (1-p))
-            logits = np.log(p_safe / (1.0 - p_safe))
-            return logits.astype(np.float32)
-        
-        # 若本來就是 Logits，直接回傳
-        return preds.astype(np.float32)
+        if not self.force_prob_to_logit:
+            return preds.astype(np.float32)
+        eps = 1e-7
+        p_safe = np.clip(preds, eps, 1.0 - eps)
+        return np.log(p_safe / (1.0 - p_safe)).astype(np.float32)
 
     def get_objective(self) -> Callable:
         """

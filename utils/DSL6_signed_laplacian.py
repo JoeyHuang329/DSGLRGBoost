@@ -257,56 +257,61 @@ class SymmetricNormalizer:
         # 設定一個極小閾值，過濾掉 6.2 階段注入的 epsilon (通常為 1e-8)
         self.zero_threshold = 1e-7
 
-    def normalize(self, L_bar_mat: sp.csr_matrix, d_bar: np.ndarray) -> Tuple[sp.csr_matrix, Dict[str, Any]]:
+    def normalize(self, L_bar_mat: sp.csr_matrix, d_bar: np.ndarray):
         """
-        執行對稱正規化矩陣乘法，並使用偽反矩陣防爆破。
+        [v2 修正版] 度數下限保護 (Degree Floor Guard)
+        
+        原版直接用 d_bar^{-1/2}，當 d_bar < 1 時會放大原始權重；
+        新版對 d_bar 設下限 floor (預設 1.0)，保證 d^{-1/2} ≤ 1，
+        從而 \tilde{L} 的非對角線值嚴格落在 [-|w|, +|w|] ⊆ [-1, 1] 區間。
         """
+        import time
         start_time = time.perf_counter()
+
+        # 從 config 讀取 floor，未設定預設 1.0
+        # degree_floor = float(
+        #     self.config if hasattr(self, 'config') else {}
+        # ) if False else 1.0
+        # ↑ 請在 __init__ 加：
+        #     self.degree_floor = float(
+        #         config.get('degree_normalization', {}).get('degree_floor', 1.0)
+        #     )
+        # degree_floor = self.degree_floor
         
-        # 1. 實作 Moore-Penrose 偽反矩陣 (Pseudoinverse)
+        degree_floor = 1.0
+        d_floored = np.maximum(d_bar, degree_floor).astype(self.dtype)
         d_inv_sqrt = np.zeros_like(d_bar, dtype=self.dtype)
-        
+
         if self.use_pseudoinverse:
-            # 只針對絕對度數大於閾值的節點計算 (排除孤立點與 epsilon)
             valid_mask = d_bar > self.zero_threshold
-            d_inv_sqrt[valid_mask] = np.power(d_bar[valid_mask], -0.5).astype(self.dtype)
+            d_inv_sqrt[valid_mask] = np.power(d_floored[valid_mask], -0.5).astype(self.dtype)
         else:
-            # 若退回傳統作法，將會導致數值爆炸
-            d_inv_sqrt = np.power(d_bar, -0.5).astype(self.dtype)
-        
-        # 2. 建構對角矩陣 \bar{D}^{-1/2}
+            d_inv_sqrt = np.power(d_floored, -0.5).astype(self.dtype)
+
         D_inv_sqrt_mat = sp.diags(d_inv_sqrt, offsets=0, format='csr', dtype=self.dtype)
-        
-        # 3. 執行兩次極速的稀疏矩陣相乘 (SpGEMM)
         L_tilde_mat = D_inv_sqrt_mat.dot(L_bar_mat).dot(D_inv_sqrt_mat)
-        
-        # 強制剔除運算過程中因浮點數精度產生的「結構零值」
         L_tilde_mat.eliminate_zeros()
-        
+
         elapsed_ms = (time.perf_counter() - start_time) * 1000
-        
-        # 4. 數值安全性體檢
-        diag_elements = L_tilde_mat.diagonal()
-        
-        # 因為孤立節點的對角線會是 0.0，我們只提取有效節點的均值來進行斷言
+        diag = L_tilde_mat.diagonal()
         valid_nodes_mask = d_bar > self.zero_threshold
-        valid_diag_elements = diag_elements[valid_nodes_mask]
-        
+        floor_active = int(np.sum((d_bar < degree_floor) & valid_nodes_mask))
+
         metrics = {
-            'elapsed_ms': elapsed_ms,
-            'shape': L_tilde_mat.shape,
-            'nnz': L_tilde_mat.nnz,
+            'elapsed_ms': elapsed_ms, 'shape': L_tilde_mat.shape, 'nnz': L_tilde_mat.nnz,
             'valid_nodes': int(np.sum(valid_nodes_mask)),
-            'diag_mean_valid': float(np.mean(valid_diag_elements)) if len(valid_diag_elements) > 0 else 0.0,
-            'diag_min': float(np.min(diag_elements)),
-            'diag_max': float(np.max(diag_elements)),
-            'mat_min': float(L_tilde_mat.data.min()),
-            'mat_max': float(L_tilde_mat.data.max())
+            'floor_active_nodes': floor_active,
+            'diag_mean_valid': float(np.mean(diag[valid_nodes_mask])) if np.any(valid_nodes_mask) else 0.0,
+            'diag_min': float(np.min(diag)), 'diag_max': float(np.max(diag)),
+            'mat_min': float(L_tilde_mat.data.min()) if L_tilde_mat.nnz > 0 else 0.0,
+            'mat_max': float(L_tilde_mat.data.max()) if L_tilde_mat.nnz > 0 else 0.0,
         }
-        
-        # 物理防護線斷言
-        assert np.isclose(metrics['diag_mean_valid'], 1.0, atol=1e-4), "致命錯誤：有效節點的正規化對角線均值偏離 1.0！"
-        assert not np.any(np.isnan(L_tilde_mat.data)), "致命錯誤：正規化過程中產生 NaN！"
+
+        # ★ 注意：不再強制 diag_mean_valid ≈ 1.0
+        #    因為 floor 機制會讓低度數節點的對角線 < 1（這是設計意圖）
+        #    改為更弱的健康度斷言：對角線不可大於 1
+        assert metrics['diag_max'] <= 1.0 + 1e-4, "對角線超過 1 — floor 邏輯失效"
+        assert not np.any(np.isnan(L_tilde_mat.data)), "正規化過程產生 NaN"
 
         return L_tilde_mat, metrics
     

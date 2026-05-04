@@ -26,7 +26,7 @@ audit_pipeline:
 
 model:
   name: "DS-GBDT"
-  learning_rate: 0.05
+  learning_rate: 0.02 # current_best: 0.02 for train_c3.py (c2_v2)
   max_depth: 6           # 批次視窗訓練後樣本數充足，可用更深的樹捕捉高階交互作用
   min_child_weight: 5    # 防止稀疏詐騙樣本在葉節點產生不穩定分裂
   subsample: 0.8         # 行抽樣，防過擬合並加速訓練
@@ -64,6 +64,7 @@ degree_normalization:
   # epsilon: 1e-8             # 極小值防護，防止除以零
   norm_type: "symmetric"    # 對稱正規化 D^{-1/2} A D^{-1/2}
   use_pseudoinverse: true  # 修正：捨棄 epsilon，改用偽反矩陣防護
+  degree_floor: 1.0    
 
 # 非同步快照管線設定
 inference_pipeline:

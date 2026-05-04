@@ -49,7 +49,7 @@ class SpMVTopologicalEngine:
     階段 9.4: 極速 SpMV 拓樸梯度推演引擎
     """
     def __init__(self, config: Dict[str, Any]):
-        self.clip_val = float(config.get('objective_function', {}).get('gradient_clip', 15.0))
+        self.clip_val = float(config.get('objective_function', {}).get('gradient_clip', 5.0)) ### 原本是 15.0
 
     def compute_topological_derivatives(self, 
                                         f_global_t_minus_1: np.ndarray, 
