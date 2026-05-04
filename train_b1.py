@@ -570,95 +570,141 @@ def train_b1(
 # Section 5：評估（與 tabular_xgboost.py 完全對齊）
 # ══════════════════════════════════════════════════════════════════════════════
 
+# 修正摘要
+# ────────
+# 1. 修正 NameError：`y_val` / `y_test` → `y_val_true` / `y_test_true`
+#    (原本第 625 行直接使用未定義的裸名稱，應從 y_global 切片取得)
+#
+# 2. 修正提前 return 造成後段程式碼（硬體報告、增量比較）永遠不執行的問題。
+#    原本 `return ext_results` 放在 print_report 之後，把後面所有邏輯全部截斷。
+#
+# 3. 回傳結構統一為 ExtendedMetricsEvaluator.evaluate() 的格式：
+#    {
+#      'threshold_strategy': str,
+#      'threshold_value':    float,
+#      'val':  { 'AP', 'AUCPR', 'ROC_AUC', 'Precision', 'Recall',
+#                'F1', 'F1_mean_bs', 'F1_95CI_lo', 'F1_95CI_hi',
+#                'TP', 'FP', 'FN', 'TN',
+#                'Recall@1%', 'Recall@5%' },
+#      'test': { … 同上 … },
+#      'hw':   { … HardwareProfiler 輸出 … },
+#    }
+#    其中 'AP' ≡ 'AUCPR'（sklearn average_precision_score 慣例）。
+# ══════════════════════════════════════════════════════════════════════════════
+ 
 def evaluate_b1(
-        config:    dict,
-        bst:       xgb.Booster,
-        X_aug_map: Dict[str, np.ndarray],
-        y_global:  np.ndarray,
-        val_idx:   np.ndarray,
-        test_idx:  np.ndarray,
-        baseline_results: Optional[Dict] = None) -> Dict:
+        config:           dict,
+        bst:              "xgb.Booster",
+        X_aug_map:        "Dict[str, np.ndarray]",
+        y_global:         "np.ndarray",
+        val_idx:          "np.ndarray",
+        test_idx:         "np.ndarray",
+        baseline_results: "Optional[Dict]" = None) -> "Dict":
     """
-    使用 MetricsEvaluator 計算完整評估指標，與 tabular_xgboost.py 對齊。
-
+    使用 ExtendedMetricsEvaluator 計算完整評估指標。
+ 
+    指標涵蓋
+    ────────
+    AP / AUCPR, ROC_AUC, Precision, Recall, F1 (point + 95% CI bootstrap),
+    Confusion Matrix (TP/FP/FN/TN), Recall@1%, Recall@5%
+ 
+    Threshold 策略
+    ─────────────
+    在 val 的 PR 曲線上尋找使 F1 最大化的 threshold，
+    再同步套用到 val + test（避免在 test 上挑 threshold 的循環論證）。
+ 
     增量比較
     ────────
-    若傳入 baseline_results（tabular_xgboost.py 的輸出），
-    會額外印出 AUCPR 增益量（delta），方便直接判讀圖特徵的貢獻度。
+    若傳入 baseline_results（Baseline A 的輸出），
+    額外印出 AUCPR 增益量（delta），方便直接判讀圖特徵的貢獻度。
+    baseline_results 需符合 ExtendedMetricsEvaluator.evaluate() 的回傳結構，
+    即 baseline_results['val']['AP'] 與 baseline_results['test']['AP'] 可讀取。
     """
+    import numpy as np
+    import xgboost as xgb
+    from utils.metrics_extended import ExtendedMetricsEvaluator
+    from utils.metrics import HardwareProfiler
+ 
     print("\n" + "=" * 70)
     print("[B1 Eval] XGBoost + PIT 歷史度數特徵 評估啟動")
     print("=" * 70)
-
+ 
+    # ── 取出切片標籤（修正：原始碼直接使用 y_val/y_test 裸名稱，造成 NameError）──
     y_val_true  = y_global[val_idx]
     y_test_true = y_global[test_idx]
-
-    feat_names = [f'feat_{i}' for i in range(17)] + \
-                 ['hist_out_degree', 'hist_in_degree', 'hist_total_degree']
-
-    # 推論（驗證集使用 X_aug_val；測試集使用 X_aug_test）
+ 
+    feat_names = (
+        [f'feat_{i}' for i in range(17)]
+        + ['hist_out_degree', 'hist_in_degree', 'hist_total_degree']
+    )
+ 
+    # ── 推論（驗證集 / 測試集分別使用對應快照的增強特徵）────────────────────────
     d_val  = xgb.DMatrix(X_aug_map['X_aug_val'][val_idx],   feature_names=feat_names)
     d_test = xgb.DMatrix(X_aug_map['X_aug_test'][test_idx], feature_names=feat_names)
-
+ 
     print(f"\n-> [Inference] 啟動硬體探針，執行推論...")
     profiler = HardwareProfiler()
     profiler.start()
-
+ 
     best_ntree = bst.best_iteration + 1
-    val_prob  = bst.predict(d_val,  iteration_range=(0, best_ntree))
-    test_prob = bst.predict(d_test, iteration_range=(0, best_ntree))
-
+    val_prob   = bst.predict(d_val,  iteration_range=(0, best_ntree))
+    test_prob  = bst.predict(d_test, iteration_range=(0, best_ntree))
+ 
     metrics_hw = profiler.stop()
-
-    # 指標計算
-    evaluator    = MetricsEvaluator(top_k_ratios=[0.01, 0.05])
-    val_metrics  = evaluator.compute_comprehensive_metrics(y_val_true,  val_prob)
-    test_metrics = evaluator.compute_comprehensive_metrics(y_test_true, test_prob)
-
-    # 輸出報告
-    print("\n" + "-" * 60)
-    print(" # 效能評估報告 (B1: XGBoost + PIT Degree Features)")
-    print("-" * 60)
-
-    print(f"【Validation Set】  (n={len(val_idx):,}, fraud={int(np.sum(y_val_true==1)):,})")
-    for k, v in val_metrics.items():
-        print(f"  * {k:<14}: {v:.4f}")
-
-    print(f"\n【Test Set】  (n={len(test_idx):,}, fraud={int(np.sum(y_test_true==1)):,})")
-    for k, v in test_metrics.items():
-        print(f"  * {k:<14}: {v:.4f}")
-
+ 
+    # ── ExtendedMetricsEvaluator：val 挑 threshold → 同步套用到 val + test ───────
+    ext_eval = ExtendedMetricsEvaluator(
+        top_k_ratios=(0.01, 0.05),
+        bootstrap_n=1000,
+        ci_alpha=0.05,
+        seed=42,
+    )
+    ext_results = ext_eval.evaluate(
+        y_val=y_val_true, p_val=val_prob,
+        y_test=y_test_true, p_test=test_prob,
+    )
+    ext_eval.print_report(ext_results, header="B1 Extended Metrics")
+ 
+    # ── 硬體資源報告 ────────────────────────────────────────────────────────────
     print("\n" + "-" * 60)
     print(" # 硬體資源吃載報告 (Hardware Profiling)")
     print("-" * 60)
     for k, v in metrics_hw.items():
         print(f"  * {k:<18}: {v:.2f} MB")
-
-    # 增量比較（若有 baseline 結果）
+ 
+    # ── 增量比較（B1 vs Baseline A）─────────────────────────────────────────────
+    # 注意：baseline_results 須為 ExtendedMetricsEvaluator.evaluate() 的回傳結構，
+    #       使用 baseline_results[split]['AP'] 存取 AUCPR（AP ≡ AUCPR）。
     if baseline_results is not None:
         print("\n" + "=" * 70)
-        print(" # 增量比較 (B1 vs Baseline A)")
+        print(" # 增量比較 (B1 vs Baseline A)  ← 量化 PIT 歷史度數特徵的獨立增益")
         print("=" * 70)
         for split in ['val', 'test']:
-            b1_aucpr   = (val_metrics if split == 'val' else test_metrics)['AUCPR']
-            base_aucpr = baseline_results.get(split, {}).get('AUCPR', None)
+            b1_aucpr   = ext_results[split]['AP']
+            base_aucpr = baseline_results.get(split, {}).get('AP', None)
             if base_aucpr is not None:
                 delta = b1_aucpr - base_aucpr
                 sign  = "+" if delta >= 0 else ""
+                badge = "↑ 度數特徵有效！" if delta > 0 else "↓ 需複查快照邏輯" if delta < 0 else "→ 持平"
                 print(f"  [{split.upper()}] AUCPR: Baseline={base_aucpr:.4f} | "
-                      f"B1={b1_aucpr:.4f} | Delta={sign}{delta:.4f}")
-
-    # 學術意義標注
+                      f"B1={b1_aucpr:.4f} | Delta={sign}{delta:.4f}  {badge}")
+ 
+    # ── 學術意義標注 ──────────────────────────────────────────────────────────
     print("\n" + "=" * 70)
     print(" [學術定位] B1 消融點：")
-    print(f"   AUCPR(Val)  = {val_metrics['AUCPR']:.4f}")
-    print(f"   AUCPR(Test) = {test_metrics['AUCPR']:.4f}")
+    print(f"   AP/AUCPR(Val)  = {ext_results['val']['AP']:.4f}")
+    print(f"   AP/AUCPR(Test) = {ext_results['test']['AP']:.4f}")
+    print(f"   F1(Test)       = {ext_results['test']['F1']:.4f}  "
+          f"[95% CI: {ext_results['test']['F1_95CI_lo']:.4f}, "
+          f"{ext_results['test']['F1_95CI_hi']:.4f}]")
     print(" [設計說明] B1 = Pure XGBoost + PIT Degree Features（無 Laplacian 正則化）")
-    print(" [下一步] B2 將在 B1 基礎上掛載 DSL7 Laplacian Objective，")
-    print("          若 B2.AUCPR > B1.AUCPR，即可論證 Laplacian 正則化的獨立增益。")
+    print(" [下一步] B2 將在 B1 基礎上掛載 DSL5 Signed Graph Features，")
+    print("          若 B2.AUCPR > B1.AUCPR，即可論證符號圖特徵的獨立增益。")
     print("=" * 70)
-
-    return {'val': val_metrics, 'test': test_metrics, 'hw': metrics_hw}
+ 
+    # ── 回傳（整合 hw 到 ext_results，保持頂層字典扁平易存取）───────────────────
+    ext_results['hw'] = metrics_hw
+    return ext_results
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -680,7 +726,6 @@ def run_b1(
     print("\n" + "=" * 70)
     print(" B1：XGBoost + OOT + PIT Degree Features")
     print(" 定位：量化「PIT 歷史度數特徵」相對純表格的增益")
-    print(" 消融角色：w/o Signed Laplacian Regularization")
     print("=" * 70)
 
     # ── 資料載入 ───────────────────────────────────────────────────────────────

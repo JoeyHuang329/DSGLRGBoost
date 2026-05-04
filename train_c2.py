@@ -1,101 +1,94 @@
-# 檔案位置：./train_c2.py  (專案根目錄)
+# 檔案位置：./train_c2.py
 #
 # ════════════════════════════════════════════════════════════════════════════════
-# C2：動態符號圖拉普拉斯正則化 + Focal Loss + 延遲預測管線
-# Checkpoint 2: Signed Graph Laplacian Regularization with Lagged-Approximation Pipeline
+# 階段 C2：Static Signed Graph Laplacian Regularization 整合 (No PIT)
 # ════════════════════════════════════════════════════════════════════════════════
 #
-# 研究定位（消融對照序列）
-# ─────────────────────────────────────────────────────────────────
-#  Baseline A (tabular_xgboost.py)
-#    └─ 17 維孤立特徵 + binary:logistic
-#  → C1 (train_c1.py)
-#    └─ 17 維 + 7 維符號圖衍生特徵 (24 維) + binary:logistic
-#  → C2 [本檔案]
-#    └─ C1 的 24 維特徵 (不變)
-#       + 客製化目標函數 = Focal Loss + 符號圖拉普拉斯正則化項
-#       + 延遲預測管線 (EMA Global Cache + Per-Tree Callback)
-#       + O(|E|) SpMV 拓樸梯度注入
-#  → C3（後續）
+# 學術定位
+# ────────
+# 本腳本是純表格 XGBoost 基準 (tabular_xgboost.py / Baseline A) 之後，
+# 第一個將「動態符號圖拉普拉斯正則化」(3.2~3.4 章節) 接上去的整合版本。
+# 為了讓研究的累積式增益清晰可辨，本版本刻意「凍結」一些變因：
 #
-# 本檔案新增的核心模組（對應論文 §3.3 與 §3.4）
-# ─────────────────────────────────────────────────────────────────
-#  §3.3.1  符號圖拉普拉斯矩陣之拓樸定義
-#          - SignedMatrixValidator        → 物理安全防線 (NaN/Inf/邊界)
-#          - AbsoluteDegreeExtractor      → \bar{d}_{ii} = \sum_j |\bar{A}_{ij}|
-#          - DiagonalMatrixBuilder        → \bar{D} 稀疏對角矩陣
-#          - SignedLaplacianGenerator     → \bar{L} = \bar{D} - \bar{A}
-#          - SymmetricNormalizer          → \tilde{L} = \bar{D}^{-1/2}\bar{L}\bar{D}^{-1/2}
-#          - SpMVLayoutOptimizer          → CSR 索引排序、剔零、邊界裁剪
+#   1. 不使用 PIT 歷史度數作為新增節點特徵 (X 仍為原始 17 維)
+#   2. 不使用滑動時間視窗訓練 (一次性建立 train_end 的單一靜態圖譜)
+#   3. lambda_t 為固定常數 (不啟用 4.4 階段的預熱期閘門排程)
 #
-#  §3.3.2  全局對抗性目標函數之建構
-#          Obj^{(t)} = Σ l_focal(y_i, ŷ_i) + Ω(f_t) + (λ/2) ŷ^T \tilde{L} ŷ
-#          - FocalLossEngine              → l_focal 一階/二階導數 (DSL7)
-#          - SpMVTopologicalEngine        → (λ/2) ŷ^T \tilde{L} ŷ 之梯度貢獻 (DSL7)
-#          - GlobalGradientAssembler      → 雙力場融合 + 凸性防護 (DSL7)
+# 如此一來，c2 與 Baseline A 之間的 AUCPR 差異，就能歸因於
+# 「靜態符號圖拓樸正則化」這一單一變因。
 #
-#  §3.3.3  反過度平滑之微觀證明（透過 LaplacianInterpretabilityAuditor 印證）
-#          - 對 hub 節點輸出 row-sum / max_attraction / max_repulsion
-#          - 異質邊將 (ŷ_i + ŷ_j)^2 推向極端，徹底解開特徵洗白
+# 研究方法 (3.2.1 ~ 3.4.3) 對應的實作模組
+# ─────────────────────────────────────────────────────────────────────────────
+#   3.2.1 Attribute-Aware Continuous Weight Mapping
+#         → DSL5.UnsupervisedSignInitializer (Cosine Similarity, einsum)
+#   3.2.2 Domain-Driven Heuristic Sign Assignment
+#         → DSL5.DomainKnowledgeOverwriter         (同質共犯邊強制 +1)
+#         → DSL5.FeatureDivergenceProfiler          (Top-K 鑑別特徵自動發現)
+#         → DSL5.MultiDimensionalHeteroOverwriter   (異質偽裝邊強制 -1)
+#         → DSL5.WeightTemperatureScaler            (純數學權重溫度縮放)
+#   3.2.3 Sparse Pipeline & CSR Compression
+#         → scipy.sparse + DSL4.DynamicCSRConstructor
+#   3.3.1 Signed Graph Laplacian
+#         → DSL6 全套：Validator → AbsoluteDegree → DiagonalMatrix
+#                       → Generator → SymmetricNormalizer → SpMVOptimizer
+#   3.3.2 Global Adversarial Objective Function
+#         → DSL7.FocalLossEngine (Focal Loss 一階/二階導數)
+#         → DSL7.SpMVTopologicalEngine (拓樸懲罰梯度的 SpMV 引擎)
+#         → DSL7.GlobalGradientAssembler (降維融合 + 凸性防護 + C-Contiguous)
+#         → models/laplacian_booster.LaplacianObjectiveFactory (XGBoost 閉包)
+#   3.3.3 Mathematical Proof Against Oversmoothing
+#         → 雙向力場：W ∈ [-1, 1] 已內建於 DSL5/6 的數學結構，無需額外程式碼
+#   3.4.1 The Gradient Coupling Dilemma
+#         → 由 3.4.2 解開
+#   3.4.2 Lagged Approximation
+#         → DSL8.EMAGlobalPredictionCacheManager (Zero-Copy In-place EMA)
+#   3.4.3 Millisecond SpMV Engine
+#         → DSL8.GlobalGraphUpdateCallback   (每棵樹後 O(|E|) 同步 f_global)
+#         → DSL7.SpMVTopologicalEngine.compute_topological_derivatives
 #
-#  §3.4.1  梯度耦合困境（概念性說明，無對應程式碼）
-#
-#  §3.4.2  前一輪樹逼近法與數學解耦
-#          - EMAGlobalPredictionCacheManager → 全域 ŷ^{(t-1)} Zero-Copy 快取 (DSL8)
-#          - GlobalGraphUpdateCallback       → 每棵樹後 model.predict(d_global) 注回快取
-#          - 動態 α 排程：前期高度依賴歷史 (alpha_init=0.10)
-#                         後期信任當下預測 (alpha_final=0.85)
-#
-#  §3.4.3  毫秒級 SpMV 引擎與常數化注入管線
-#          - LaplacianObjectiveFactory   → 閉包綁定 \tilde{L}, d_bar, λ, active_indices
-#          - 每輪 grad/hess 計算僅需 1 次 O(|E|) SpMV，徹底擺脫節點間動態耦合
-#
-# 工程設計原則
-# ─────────────────────────────────────────────────────────────────
-#  1. 完全沿用 C1 的 OOT 切分、PIT 快照、符號權重管線、24 維特徵骨幹
-#     → 與 C1 數字差異完全歸因於「客製化目標函數」之拓樸正則化效應
-#  2. 新增向量化的 extract_graph_features_vectorized，把 C1 中
-#     feature-6 (neighbor_fraud_ratio) 的 Python 迴圈替換為 2 次 CSR.dot，
-#     讓「對全 3.7M 節點建構 X_global_aug」的時間從分鐘級降至毫秒級
-#  3. 訓練 / 全局推論共用 train 快照下的圖特徵（與 \tilde{L} 同源）
-#     驗證 / 測試評估則使用各自快照的圖特徵（與 C1 一致，保持時效性）
-#  4. λ 閘門：當 \tilde{L}.nnz < min_nnz_threshold 時，λ=0 自動退化為純 Focal Loss
-#     → SpMVTopologicalEngine 內部會直接 short-circuit 回零向量
-#  5. 全部運算保持 CSR + float32，記憶體上限可控
-#
+# 與 Baseline A 的公平性對齊
+# ─────────────────────────────
+#   - 完全相同的 _derive_node_birth_times、build_oot_splits、temporal_splits
+#   - 完全相同的 17 維節點特徵 (不引入度數、鄰居統計等任何派生特徵)
+#   - 完全相同的 MetricsEvaluator (AUCPR / ROC_AUC / Recall@K)
+#   - 唯一差異：圖拓樸正則化 (3.2~3.4 整套機制)
 # ════════════════════════════════════════════════════════════════════════════════
 
-import numpy as np
-import scipy.sparse as sp
-import xgboost as xgb
-import time
+from logging import config
 import os
 import sys
+import time
+import yaml
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
+from utils.evaluate_integrated import evaluate_c2_extended
+import xgboost as xgb
 from typing import Tuple, Dict, Any
+from sklearn.metrics import average_precision_score
 
-# ─── 路徑保護 ──────────────────────────────────────────────────────────────────
+
+# ─── 路徑設定 ─────────────────────────────────────────────────────────────────
 _PROJECT_ROOT = os.path.abspath(os.path.dirname(__file__))
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-# ─── 從 train_c1.py 沿用的模組 ─────────────────────────────────────────────────
-# 直接 import C1 的函式而非複製貼上，確保 OOT 切分邏輯絕對對齊（可逐位元比較）
-from train_c1 import (
-    load_config,
-    load_raw_data,
-    build_oot_splits,
-    _print_split_summary,
-    build_pit_snapshot_csr,
-    run_signed_weight_pipeline,
-    extract_graph_features,        # 保留 C1 版本（含逐節點迴圈）給 train/val/test 子集使用
-    build_augmented_features,
-    compute_scale_pos_weight,
+# 共用工具
+from utils.metrics import MetricsEvaluator, HardwareProfiler
+
+# DSL5：符號圖權重萃取管線 (3.2 章節)
+from utils.DSL5_signed_graph import (
+    PITFeatureAligner,
+    UnsupervisedSignInitializer,
+    DomainKnowledgeOverwriter,
+    FeatureDivergenceProfiler,
+    MultiDimensionalHeteroOverwriter,
+    WeightTemperatureScaler,
+    SignedGraphAuditor,
+    DynamicCSRUpdater,
 )
 
-# ─── DSL5：自動鑑別特徵剖析（與 C1 同源）──────────────────────────────────────
-from utils.DSL5_signed_graph import FeatureDivergenceProfiler
-
-# ─── DSL6：符號拉普拉斯建構（§3.3.1）──────────────────────────────────────────
+# DSL6：符號拉普拉斯衍生管線 (3.3.1 章節)
 from utils.DSL6_signed_laplacian import (
     SignedMatrixValidator,
     AbsoluteDegreeExtractor,
@@ -106,587 +99,690 @@ from utils.DSL6_signed_laplacian import (
     LaplacianInterpretabilityAuditor,
 )
 
-# ─── DSL8：延遲預測快取（§3.4.2）──────────────────────────────────────────────
+# DSL4：CSR 建構工具 (僅借用 DynamicCSRConstructor，不使用 PIT 歷史度數特徵)
+from utils.DSL4_pit_csr import DynamicCSRConstructor
+
+# DSL8：延遲快取與 Callback (3.4.2~3.4.3 章節)
 from utils.DSL8_lagged_caching import (
     EMAGlobalPredictionCacheManager,
     GlobalGraphUpdateCallback,
 )
 
-# ─── 模型核心：客製化目標函數工廠（§3.3.2 + §3.4.3）────────────────────────────
+# 客製化目標函數工廠 (整合 DSL7 三大引擎，9.x 階段防護)
 from models.laplacian_booster import LaplacianObjectiveFactory
 
-# ─── 評估器（與 C1 共用）──────────────────────────────────────────────────────
-from utils.metrics import MetricsEvaluator, HardwareProfiler
-
 
 # ══════════════════════════════════════════════════════════════════════════════
-# §A  全節點向量化圖特徵萃取
+# 第一部分：與 tabular_xgboost.py 完全對齊的資料管線輔助函式
+# ══════════════════════════════════════════════════════════════════════════════
 #
-# C1 的 extract_graph_features 對 feature-6 (neighbor_fraud_ratio) 做了一個
-# Python 層級的 for-loop，對 |target| 次數的子集合而言尚可接受。
-# 但 C2 的 GlobalGraphUpdateCallback 需要對 N=3.7M 全節點推論，特徵維度必須
-# 與訓練集一致 (24 維)，因此我們需要對 3.7M 節點計算圖特徵——逐節點迴圈
-# 會耗時數分鐘，必須改為純 SpMV 路徑：
-#
-#  count(v) = (A^T_binary · 1_{train_label_mask}) [v]
-#  sum(v)   = (A^T_binary · y_train_value) [v]
-#  ratio(v) = sum(v) / count(v)   if count(v) > 0 else 0
-#
-# 整段運算 O(|E|)，毫秒等級完成。
+# 本區塊的函式刻意與 Baseline A 採用相同實作，確保 OOT 切分、節點誕生時間推算、
+# 訓練/驗證/測試節點集合完全一致，這是公平性比較的前提條件。
 # ══════════════════════════════════════════════════════════════════════════════
 
-def extract_graph_features_vectorized(
-        csr_mat:          sp.csr_matrix,
-        y_global:         np.ndarray,
-        train_label_mask: np.ndarray,
-        total_nodes:      int,
-        label:            str = ""
-) -> np.ndarray:
-    """
-    對全 N 個節點向量化萃取 7 維符號圖特徵（與 C1 extract_graph_features 等價）。
+def load_config(config_path: str) -> dict:
+    if not os.path.exists(config_path):
+        raise FileNotFoundError(f"找不到設定檔：{config_path}")
+    with open(config_path, 'r', encoding='utf-8') as f:
+        return yaml.safe_load(f)
 
-    回傳
-    ────
-    X_graph : (total_nodes, 7) float32 矩陣
-              呼叫端可用 X_graph[node_indices] 取得任一子集
-    """
-    print(f"\n-> [Graph Feature/Vectorized] [{label}] 對全 {total_nodes:,} 節點計算 7 維特徵...")
+
+def _derive_node_birth_times(
+        src_arr:         np.ndarray,
+        dst_arr:         np.ndarray,
+        edge_timestamps: np.ndarray,
+        total_nodes:     int,
+        warmup_placeholder: int = -1) -> np.ndarray:
+    """從邊界時間戳記推算每個節點的 birth time（與 Baseline A 完全一致）。"""
+    print(f"\n-> [Node Birth Time] 從 {len(edge_timestamps):,} 條邊推算節點 birth time...")
     t0 = time.perf_counter()
 
-    csr_T = csr_mat.T.tocsr()
-    ones  = np.ones(total_nodes, dtype=np.float32)
+    node_birth_times = np.full(total_nodes, np.iinfo(np.int32).max, dtype=np.int32)
+    np.minimum.at(node_birth_times, src_arr, edge_timestamps)
+    np.minimum.at(node_birth_times, dst_arr, edge_timestamps)
 
-    # ── 正/負邊遮罩 (binary indicator graphs) ───────────────────────────────
-    csr_pos  = csr_mat.copy(); csr_pos.data  = (csr_pos.data  > 0).astype(np.float32)
-    csr_neg  = csr_mat.copy(); csr_neg.data  = (csr_neg.data  < 0).astype(np.float32)
-    csr_posT = csr_T.copy();   csr_posT.data = (csr_posT.data > 0).astype(np.float32)
-    csr_negT = csr_T.copy();   csr_negT.data = (csr_negT.data < 0).astype(np.float32)
+    isolated_mask = (node_birth_times == np.iinfo(np.int32).max)
+    node_birth_times[isolated_mask] = warmup_placeholder
+    node_birth_times = node_birth_times.astype(np.int32)
 
-    out_pos = csr_pos.dot(ones);  out_neg = csr_neg.dot(ones)
-    in_pos  = csr_posT.dot(ones); in_neg  = csr_negT.dot(ones)
+    print(f"   * 耗時: {(time.perf_counter() - t0)*1000:.2f} ms")
+    print(f"   * 孤立節點 (birth time={warmup_placeholder}): {np.sum(isolated_mask):,}")
+    print(f"   * 有效節點: {np.sum(~isolated_mask):,}")
+    return node_birth_times
 
-    signed_in_degree  = (in_pos  - in_neg ).astype(np.float32)   # feat 0
-    signed_out_degree = (out_pos - out_neg).astype(np.float32)   # feat 1
-    in_degree         = (in_pos  + in_neg ).astype(np.float32)   # feat 2
-    out_degree        = (out_pos + out_neg).astype(np.float32)   # feat 3
 
-    # ── 符號加權度數（保留 +/- 的 row-sum）─────────────────────────────────
-    in_weight_sum  = csr_T.dot(ones).astype(np.float32)          # feat 4
-    out_weight_sum = csr_mat.dot(ones).astype(np.float32)        # feat 5
+def load_raw_data(config: dict) -> Tuple[np.ndarray, np.ndarray, np.ndarray,
+                                          np.ndarray, np.ndarray, np.ndarray]:
+    """
+    從 dgraphfin.npz 載入原始資料，並推算 node_birth_times。
 
-    # ── feat 6: 鄰居詐騙比例（向量化版，取代 C1 的 Python 迴圈）──────────────
-    csr_T_bin = csr_T.copy()
-    csr_T_bin.data = np.ones_like(csr_T.data, dtype=np.float32)
+    與 Baseline A 的差異：本函式額外回傳 edge_timestamps，
+    因為 c2 階段需要它來建構 train_end 的單一靜態圖快照 (3.2.3)。
 
-    train_label_mask_f = train_label_mask.astype(np.float32)
-    y_known_value      = (y_global.astype(np.float32) * train_label_mask_f)
+    回傳: (X_global, y_global, node_birth_times, src_arr, dst_arr, edge_timestamps)
+    """
+    npz_path    = config.get('dataset', {}).get('raw_data_path', 'data/raw/dgraphfin.npz')
+    total_nodes = config.get('dataset', {}).get('total_nodes', 3700550)
+    warmup_end  = config['temporal_splits']['warmup_end']
 
-    count_known = csr_T_bin.dot(train_label_mask_f).astype(np.float32)
-    sum_fraud   = csr_T_bin.dot(y_known_value).astype(np.float32)
+    print(f"-> [Memory] 載入資料：{npz_path}")
+    t0 = time.perf_counter()
+    with np.load(npz_path) as data:
+        X_raw               = data['x'].astype(np.float32)
+        y_raw               = data['y']
+        edge_index_raw      = data['edge_index']
+        edge_timestamps_raw = data['edge_timestamp'].astype(np.int32)
+    print(f"   * 耗時: {time.perf_counter() - t0:.2f} 秒")
+    print(f"   * X 形狀: {X_raw.shape} | y 形狀: {y_raw.shape}")
 
-    with np.errstate(divide='ignore', invalid='ignore'):
-        neighbor_fraud_ratio = np.where(count_known > 0,
-                                        sum_fraud / count_known,
-                                        0.0).astype(np.float32)
+    # 邊界方向正規化
+    if edge_index_raw.shape[0] == 2:
+        src_arr = edge_index_raw[0].astype(np.int32)
+        dst_arr = edge_index_raw[1].astype(np.int32)
+    else:
+        src_arr = edge_index_raw[:, 0].astype(np.int32)
+        dst_arr = edge_index_raw[:, 1].astype(np.int32)
 
-    X_graph = np.column_stack([
-        signed_in_degree,
-        signed_out_degree,
-        in_degree,
-        out_degree,
-        in_weight_sum,
-        out_weight_sum,
-        neighbor_fraud_ratio,
-    ]).astype(np.float32)
+    node_birth_times = _derive_node_birth_times(
+        src_arr, dst_arr, edge_timestamps_raw, total_nodes,
+        warmup_placeholder=warmup_end
+    )
 
-    elapsed = (time.perf_counter() - t0) * 1000
-    print(f"   * [{label}] 完成。shape={X_graph.shape} | 耗時: {elapsed:.2f} ms")
-    print(f"   * signed_in_degree     均值: {X_graph[:, 0].mean():.4f}")
-    print(f"   * neighbor_fraud_ratio 均值: {X_graph[:, 6].mean():.4f}（僅針對訓練標籤可見之節點）")
+    return X_raw, y_raw, node_birth_times, src_arr, dst_arr, edge_timestamps_raw
 
-    return X_graph
+
+def build_oot_splits(
+        config:           dict,
+        y_global:         np.ndarray,
+        node_birth_times: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """OOT Train/Val/Test 節點切分（與 Baseline A 完全一致）。"""
+    warmup_end = config['temporal_splits']['warmup_end']
+    train_end  = config['temporal_splits']['train_end']
+    val_end    = config['temporal_splits']['val_end']
+    test_end   = config['temporal_splits']['test_end']
+
+    is_labeled = np.isin(y_global, [0, 1])
+    train_mask = is_labeled & (node_birth_times > warmup_end) & (node_birth_times <= train_end)
+    val_mask   = is_labeled & (node_birth_times > train_end)  & (node_birth_times <= val_end)
+    test_mask  = is_labeled & (node_birth_times > val_end)    & (node_birth_times <= test_end)
+
+    return np.where(train_mask)[0], np.where(val_mask)[0], np.where(test_mask)[0]
+
+
+def _print_split_summary(y_global, train_idx, val_idx, test_idx) -> None:
+    def _fmt(name, idx):
+        y = y_global[idx]
+        n_fraud = int(np.sum(y == 1))
+        ratio   = n_fraud / len(idx) * 100 if len(idx) > 0 else 0.0
+        print(f"   * {name:<6}: {len(idx):>9,} 節點 | 詐騙: {n_fraud:>6,} ({ratio:.2f}%)")
+
+    print("\n-> [Split Summary] OOT 切分結果（與 Baseline A 對齊）：")
+    _fmt("Train", train_idx)
+    _fmt("Val",   val_idx)
+    _fmt("Test",  test_idx)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# §B  §3.3.1  符號圖拉普拉斯建構管線
-#
-# 完整流程（六道工序 + 一道體檢）：
-#   6.1  SignedMatrixValidator        → 物理安全（NaN/Inf/邊界 [-1,1]）
-#   6.2  AbsoluteDegreeExtractor      → \bar{d}_{ii} = Σ_j |\bar{A}_{ij}|
-#   6.3  DiagonalMatrixBuilder        → \bar{D} 稀疏對角矩陣 (CSR)
-#   6.4  SignedLaplacianGenerator     → \bar{L} = \bar{D} − \bar{A}
-#   6.5  SymmetricNormalizer          → \tilde{L} = \bar{D}^{-1/2} \bar{L} \bar{D}^{-1/2}
-#                                       （Moore-Penrose 偽反矩陣防爆）
-#   6.6  SpMVLayoutOptimizer          → eliminate_zeros + sort_indices + clip
-#   6.7  LaplacianInterpretabilityAuditor → hub 節點微觀力場剖析（§3.3.3 印證）
+# 第二部分：Stage A — 靜態符號圖建構 (對應 3.2.1 ~ 3.2.3)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def build_static_signed_graph(
+        config:          dict,
+        X_global:        np.ndarray,
+        y_global:        np.ndarray,
+        train_idx:       np.ndarray,
+        src_arr:         np.ndarray,
+        dst_arr:         np.ndarray,
+        edge_timestamps: np.ndarray) -> sp.csr_matrix:
+    """
+    建構 train_end 時間切點的單一靜態符號圖。
+
+    流程
+    ────
+      Step 1: 物理性邊緣截斷 (timestamp ≤ train_end) — 阻絕未來拓樸穿越
+      Step 2: 配置初始 +1 權重的 CSR 矩陣 (3.2.3)
+      Step 3: 邊端節點特徵對齊 (X_src, X_dst)
+      Step 4: Cosine Similarity → W_base (3.2.1)
+      Step 5: 同質共犯邊強制覆寫 +1 (3.2.2 之同質規則)
+      Step 6: 鑑別特徵自動發現 (only on train_idx，避免 label 穿越)
+      Step 7: 異質偽裝邊強制覆寫 -1 (3.2.2 之異質規則)
+      Step 8: 溫度縮放 W_base (僅針對非專家覆寫的數學權重)
+      Step 9: 全域符號圖體檢稽核 (論文表格用)
+      Step 10: O(1) 原地寫回 CSR.data (DynamicCSRUpdater)
+
+    回傳：W_csr（含連續 [-1, 1] 符號權重的 N x N CSR 矩陣）
+    """
+    print("\n" + "=" * 70)
+    print(" Stage A：靜態符號圖建構 (3.2.1 ~ 3.2.3)")
+    print("=" * 70)
+
+    train_end   = config['temporal_splits']['train_end']
+    total_nodes = config['dataset']['total_nodes']
+
+    # ─── Step 1：物理性截斷 (避免未來拓樸穿越) ────────────────────────────────
+    print(f"\n-> [Step 1] 物理截斷邊界至 train_end={train_end}（避免拓樸穿越）...")
+    t0 = time.perf_counter()
+    valid_edge_mask = (edge_timestamps <= train_end)
+    rows = src_arr[valid_edge_mask]
+    cols = dst_arr[valid_edge_mask]
+    n_edges_total = len(edge_timestamps)
+    n_edges_kept  = len(rows)
+    print(f"   * 全局總邊數: {n_edges_total:,}")
+    print(f"   * 截斷後保留: {n_edges_kept:,} ({n_edges_kept/n_edges_total*100:.2f}%)")
+    print(f"   * 截斷耗時  : {(time.perf_counter()-t0)*1000:.2f} ms")
+    assert edge_timestamps[valid_edge_mask].max() <= train_end, \
+        "致命錯誤：截斷後仍有未來邊界！"
+
+    # ─── Step 2：以 +1 預設權重建構 CSR (3.2.3) ───────────────────────────────
+    print(f"\n-> [Step 2] 預配置 CSR 矩陣 (default_weight=+1.0)...")
+    t0 = time.perf_counter()
+    init_weights = np.ones(n_edges_kept, dtype=np.float32)
+    csr_constructor = DynamicCSRConstructor(config)
+    W_csr, csr_ms = csr_constructor.build_csr(rows, cols, init_weights)
+    # 強制 sort_indices 確保後續切片 cache-friendly
+    W_csr.sort_indices()
+    print(f"   * CSR shape: {W_csr.shape} | NNZ: {W_csr.nnz:,}")
+    print(f"   * 建構耗時 : {csr_ms:.2f} ms (sort: {(time.perf_counter()-t0)*1000-csr_ms:.2f} ms)")
+
+    # ─── Step 3：邊端節點特徵對齊 ─────────────────────────────────────────────
+    # 注意：對齊使用 csr 排序後的 (row, col) 順序，這樣才能與 csr.data 一一對應
+    # CSR 內部已按 row 排序，且每 row 內按 col 排序。我們重新從 CSR 讀回 (row, col)
+    # 以保證 W_final 的順序與 csr.data 完全一致 (3.5 階段 In-place Update 的前提)。
+    print(f"\n-> [Step 3] 從 CSR 反取出 (row, col) 對齊特徵...")
+    t0 = time.perf_counter()
+    csr_coo = W_csr.tocoo()
+    rows_aligned = csr_coo.row.astype(np.int32)
+    cols_aligned = csr_coo.col.astype(np.int32)
+    aligner = PITFeatureAligner(config)
+    X_src, X_dst, align_metrics = aligner.align_edge_features(
+        X_global, rows_aligned, cols_aligned
+    )
+    print(f"   * 對齊耗時 : {align_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 記憶體   : {align_metrics['total_mem_mb']:.2f} MB (X_src + X_dst)")
+
+    # ─── Step 4：Cosine Similarity 連續權重映射 (3.2.1) ───────────────────────
+    print(f"\n-> [Step 4] Cosine Similarity → W_base ∈ [-1, 1] (3.2.1)...")
+    sign_init = UnsupervisedSignInitializer(config)
+    W_base, sim_metrics = sign_init.compute_base_weights(X_src, X_dst)
+    print(f"   * 耗時      : {sim_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 正向邊比例: {sim_metrics['pos_ratio']:.4f}")
+    print(f"   * 負向邊比例: {sim_metrics['neg_ratio']:.4f}")
+    print(f"   * 平均權重  : {sim_metrics['mean_weight']:.4f} (std: {sim_metrics['std_weight']:.4f})")
+
+    # ─── Step 5：同質共犯邊強制覆寫 +1 (3.2.2 之同質規則) ─────────────────────
+    print(f"\n-> [Step 5] Domain-Driven 同質共犯邊強制覆寫 +1 (3.2.2)...")
+    homo_writer = DomainKnowledgeOverwriter(config)
+    W_homo, homo_metrics = homo_writer.apply_homophilic_rules(W_base, X_src, X_dst)
+    print(f"   * 耗時          : {homo_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 覆寫邊數      : {homo_metrics['overwritten_edges']:,}")
+    print(f"   * 覆寫比例      : {homo_metrics['overwrite_ratio']*100:.4f}%")
+
+    # ─── Step 6：鑑別特徵自動發現 (FeatureDivergenceProfiler) ────────────────
+    # ★ 關鍵：profiler 必須只跑在 train_idx 上，否則 val/test 的 label 會穿越！
+    print(f"\n-> [Step 6] 自動發現 Top-K 鑑別特徵（僅使用 train 標籤，防穿越）...")
+    profiler = FeatureDivergenceProfiler(config)
+    top_k_indices, prof_metrics = profiler.profile_features(
+        X_global=X_global[train_idx],
+        y_global=y_global[train_idx]
+    )
+    if prof_metrics.get('elapsed_ms', 0) > 0:
+        print(f"   * 耗時      : {prof_metrics['elapsed_ms']:.2f} ms")
+        print(f"   * 發現特徵  : {top_k_indices}")
+        for rank_key, stat in prof_metrics.get('feature_stats', {}).items():
+            print(f"     - {rank_key}: divergence={stat['divergence']:.4f} "
+                  f"| mean_normal={stat['mean_normal']:.3f} "
+                  f"| mean_fraud={stat['mean_fraud']:.3f}")
+        # 動態覆寫 config，讓後續的 hetero overwriter 使用我們剛發現的特徵
+        config.setdefault('domain_rules', {})
+        config['domain_rules']['hetero_anomaly_features'] = top_k_indices
+    else:
+        print("   * Profiler 未啟用，沿用 YAML 中的 hetero_anomaly_features")
+
+    # ─── Step 7：異質偽裝邊強制覆寫 -1 (3.2.2 之異質規則) ─────────────────────
+    print(f"\n-> [Step 7] Multi-dim 異質偽裝邊強制覆寫 -1 (3.2.2)...")
+    hetero_writer = MultiDimensionalHeteroOverwriter(config)
+    W_hetero, hetero_metrics = hetero_writer.apply_heterophilic_rules(W_homo, X_src, X_dst)
+    print(f"   * 耗時          : {hetero_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 掃描特徵      : {hetero_metrics['features_scanned']}")
+    print(f"   * 覆寫邊數      : {hetero_metrics['overwritten_edges']:,}")
+    print(f"   * 覆寫比例      : {hetero_metrics['overwrite_ratio']*100:.4f}%")
+
+    # ─── Step 8：溫度縮放（僅針對純數學權重，保護專家絕對權重）────────────────
+    print(f"\n-> [Step 8] 純數學權重溫度縮放 tanh(W/τ)（專家覆寫邊保留）...")
+    scaler = WeightTemperatureScaler(config)
+    W_final, scale_metrics = scaler.calibrate_weights(W_hetero)
+    print(f"   * 耗時              : {scale_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 溫度 τ            : {scale_metrics['tau']}")
+    print(f"   * 專家保留邊       : {scale_metrics.get('expert_edges_preserved', 0):,}")
+    print(f"   * 數學縮放邊       : {scale_metrics.get('math_edges_scaled', 0):,}")
+    print(f"   * 校準後平均       : {scale_metrics['calibrated_mean']:.4f}")
+
+    # ─── Step 9：全域符號圖體檢稽核 ─────────────────────────────────────────
+    print(f"\n-> [Step 9] 全域符號圖體檢稽核（論文表格用）...")
+    auditor = SignedGraphAuditor(config)
+    audit_metrics = auditor.audit_final_weights(W_final)
+    dist = audit_metrics['distribution']
+    expert = audit_metrics['expert_intervention']
+    stats = audit_metrics['statistics']
+    print(f"   * 總邊數          : {audit_metrics['total_edges']:,}")
+    print(f"   * 正/負/零 邊     : {dist['positive']:,} / {dist['negative']:,} / {dist['zero']:,}")
+    print(f"   * 專家干預比例    : {expert['intervention_ratio']*100:.4f}%")
+    print(f"     (同質強+1 = {expert['expert_positive']:,}, 異質強-1 = {expert['expert_negative']:,})")
+    print(f"   * 平均權重 / 變異 : {stats['mean']:.4f} / {stats['variance']:.4f}")
+    print(f"   * 全網絡絕對能量  : {stats['total_energy']:.2f}")
+
+    # ─── Step 10：O(1) 原地寫回 CSR.data (3.2.3 終極記憶體節省) ───────────────
+    print(f"\n-> [Step 10] DynamicCSRUpdater：O(1) 指標原地替換 W_final → csr.data...")
+    updater = DynamicCSRUpdater(config)
+    W_csr, update_metrics = updater.update_inplace(W_csr, W_final)
+    print(f"   * 耗時          : {update_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 已注入符號    : {update_metrics['is_signed_graph']}")
+    print(f"   * 最終記憶體    : {update_metrics['final_memory_mb']:.2f} MB")
+    print(f"\n V Stage A 完成：靜態符號圖 W ∈ [-1, 1] 已就緒。")
+    return W_csr
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 第三部分：Stage B — 對稱正規化符號 Laplacian (對應 3.3.1)
 # ══════════════════════════════════════════════════════════════════════════════
 
 def build_signed_laplacian(
-        csr_signed: sp.csr_matrix,
-        config:     dict,
-        label:      str = ""
-) -> Tuple[sp.csr_matrix, np.ndarray]:
+        config: dict,
+        W_csr:  sp.csr_matrix) -> Tuple[sp.csr_matrix, np.ndarray]:
     """
-    將符號鄰接矩陣 \bar{A} 轉為對稱正規化符號拉普拉斯矩陣 \tilde{L}。
+    從符號權重矩陣 W 衍生對稱正規化拉普拉斯 L̃ = D̄^{-1/2} (D̄ - W) D̄^{-1/2}。
 
-    回傳
-    ────
-    L_tilde : 對稱正規化符號拉普拉斯矩陣 (CSR, float32)
-    d_bar   : 絕對度數向量 (N,) float32 — 後續做 Hessian 對角貢獻時用
+    流程：6.1 → 6.2 → 6.3 → 6.4 → 6.5 → 6.6 (DSL6 全套)
+    回傳：(L_tilde, d_bar)
     """
-    print(f"\n--- [{label}] §3.3.1  Signed Graph Laplacian 建構管線啟動 ---")
+    print("\n" + "=" * 70)
+    print(" Stage B：對稱正規化符號 Laplacian (3.3.1)")
+    print("=" * 70)
 
-    # 6.1 物理安全檢驗
+    # 6.1 矩陣完整性校驗
+    print("\n-> [6.1] SignedMatrixValidator: 物理邊界與 NaN/Inf 檢驗...")
     validator = SignedMatrixValidator(config)
-    _, _, _, m = validator.validate_and_extract(csr_signed)
-    print(f"   [6.1] Validator        | NNZ={m['nnz']:,} | "
-          f"range=[{m['min_val']:.4f}, {m['max_val']:.4f}] | "
-          f"NaN={m['has_nan']} | Inf={m['has_inf']} | bounds_ok={m['passed_bounds']} | "
-          f"耗時: {m['elapsed_ms']:.2f} ms")
+    _, _, _, val_metrics = validator.validate_and_extract(W_csr)
+    print(f"   * NNZ          : {val_metrics['nnz']:,}")
+    print(f"   * 權重範圍     : [{val_metrics['min_val']:.4f}, {val_metrics['max_val']:.4f}]")
+    print(f"   * 邊界檢驗     : {'通過' if val_metrics['passed_bounds'] else '失敗'}")
 
     # 6.2 絕對度數萃取
-    deg = AbsoluteDegreeExtractor(config)
-    d_bar, m = deg.compute_absolute_degree(csr_signed)
-    print(f"   [6.2] AbsoluteDegree   | isolated_fixed={m['isolated_nodes_fixed']:,} | "
-          f"severe_cancel={m['severe_cancellation_nodes']:,} | "
-          f"mean_deg={m['mean_absolute_degree']:.4f} | max_deg={m['max_absolute_degree']:.2f} | "
-          f"耗時: {m['elapsed_ms']:.2f} ms")
+    print("\n-> [6.2] AbsoluteDegreeExtractor: d̄_i = Σ |W_ij| (解決抵銷盲點)...")
+    deg_extractor = AbsoluteDegreeExtractor(config)
+    d_bar, deg_metrics = deg_extractor.compute_absolute_degree(W_csr)
+    print(f"   * 耗時             : {deg_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 孤立節點修補     : {deg_metrics['isolated_nodes_fixed']:,}")
+    print(f"   * 嚴重抵銷節點     : {deg_metrics['severe_cancellation_nodes']:,}")
+    print(f"   * 最大/平均絕對度  : {deg_metrics['max_absolute_degree']:.2f} / "
+          f"{deg_metrics['mean_absolute_degree']:.2f}")
 
     # 6.3 對角矩陣建構
-    diag = DiagonalMatrixBuilder(config)
-    D_bar, m = diag.build_sparse_diagonal(d_bar)
-    print(f"   [6.3] DiagonalBuilder  | shape={m['shape']} | nnz={m['nnz']:,} | "
-          f"mem={m['memory_mb']:.2f} MB | 耗時: {m['elapsed_ms']:.2f} ms")
+    print("\n-> [6.3] DiagonalMatrixBuilder: D̄ 稀疏對角矩陣...")
+    diag_builder = DiagonalMatrixBuilder(config)
+    D_bar, diag_metrics = diag_builder.build_sparse_diagonal(d_bar)
+    print(f"   * 耗時      : {diag_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 記憶體    : {diag_metrics['memory_mb']:.2f} MB "
+          f"(若稠密需 {diag_metrics['dense_memory_tb']:.4f} TB)")
 
-    # 6.4 \bar{L} = \bar{D} - \bar{A}
-    gen = SignedLaplacianGenerator(config)
-    L_bar, m = gen.compute_laplacian(D_bar, csr_signed)
-    print(f"   [6.4] LaplacianGen     | nnz={m['nnz']:,} | "
-          f"mem={m['final_memory_mb']:.2f} MB | peak={m['peak_memory_mb']:.2f} MB | "
-          f"耗時: {m['elapsed_ms']:.2f} ms")
+    # 6.4 L̄ = D̄ - W
+    print("\n-> [6.4] SignedLaplacianGenerator: L̄ = D̄ - W...")
+    lap_gen = SignedLaplacianGenerator(config)
+    L_bar, lap_metrics = lap_gen.compute_laplacian(D_bar, W_csr)
+    print(f"   * 耗時          : {lap_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * NNZ           : {lap_metrics['nnz']:,}")
+    print(f"   * 最終記憶體    : {lap_metrics['final_memory_mb']:.2f} MB")
+    print(f"   * 峰值記憶體    : {lap_metrics['peak_memory_mb']:.2f} MB")
 
-    # 6.5 對稱正規化
-    norm = SymmetricNormalizer(config)
-    L_tilde, m = norm.normalize(L_bar, d_bar)
-    print(f"   [6.5] SymNormalize     | nnz={m['nnz']:,} | valid_nodes={m['valid_nodes']:,} | "
-          f"diag_mean(valid)={m['diag_mean_valid']:.4f} | "
-          f"range=[{m['mat_min']:.4f}, {m['mat_max']:.4f}] | "
-          f"耗時: {m['elapsed_ms']:.2f} ms")
+    # 6.5 對稱正規化 L̃ = D̄^{-1/2} L̄ D̄^{-1/2}
+    print("\n-> [6.5] SymmetricNormalizer: L̃ = D̄^{-1/2} L̄ D̄^{-1/2} (含 floor 防護)...")
+    normalizer = SymmetricNormalizer(config)
+    L_tilde, norm_metrics = normalizer.normalize(L_bar, d_bar)
+    print(f"   * 耗時              : {norm_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * NNZ               : {norm_metrics['nnz']:,}")
+    print(f"   * Diag 範圍         : [{norm_metrics['diag_min']:.4f}, {norm_metrics['diag_max']:.4f}]")
+    print(f"   * 非零數值範圍      : [{norm_metrics['mat_min']:.4f}, {norm_metrics['mat_max']:.4f}]")
+    print(f"   * 有效節點 / 啟用 floor: {norm_metrics['valid_nodes']:,} / "
+          f"{norm_metrics['floor_active_nodes']:,}")
 
-    # 6.6 SpMV 佈局優化（剔零 + 排序 + 裁剪）
-    opt = SpMVLayoutOptimizer(config)
-    L_tilde, m = opt.optimize(L_tilde)
-    print(f"   [6.6] SpMVOptimizer    | final_nnz={m['final_nnz']:,} | "
-          f"zeros_eliminated={m.get('zeros_eliminated', 0):,} | "
-          f"mem={m['final_memory_mb']:.2f} MB | "
-          f"range=[{m['val_min']:.4f}, {m['val_max']:.4f}] | "
-          f"耗時: {m['elapsed_ms']:.2f} ms")
+    # 6.6 SpMV 終極佈局優化（裁剪 + 結構零剔除 + 索引排序）
+    print("\n-> [6.6] SpMVLayoutOptimizer: clip + eliminate_zeros + sort_indices...")
+    optimizer = SpMVLayoutOptimizer(config)
+    L_tilde, opt_metrics = optimizer.optimize(L_tilde)
+    print(f"   * 耗時              : {opt_metrics['elapsed_ms']:.2f} ms")
+    print(f"   * 結構零剔除        : {opt_metrics.get('zeros_eliminated', 0):,}")
+    print(f"   * 最終 NNZ          : {opt_metrics['final_nnz']:,}")
+    print(f"   * 最終記憶體        : {opt_metrics['final_memory_mb']:.2f} MB")
+    print(f"   * 數值範圍          : [{opt_metrics['val_min']:.4f}, {opt_metrics['val_max']:.4f}]")
 
-    # 6.7 微觀拓樸力場剖析（§3.3.3 反過度平滑的實證）
-    auditor = LaplacianInterpretabilityAuditor(config)
-    hub_id  = auditor.find_hub_node(L_tilde)
-    a       = auditor.audit_node(L_tilde, hub_id)
-    print(f"\n   [6.7] §3.3.3 微觀力場剖析 — Hub 節點 #{a['node_id']}")
-    print(f"        ├─ degree(off-diag connections) : {a['degree_nnz']:,}")
-    print(f"        ├─ diag (自身慣性能量)          : {a['diag_val']:.4f}")
-    print(f"        ├─ row_sum (頻譜邊界)           : {a['row_sum']:.4f}")
-    print(f"        ├─ 同質吸引邊 (\\bar{{A}}>0): "
-          f"{a['attraction_edge_count']:,}  最強={a['max_attraction']:.4f}")
-    print(f"        └─ 異質排斥邊 (\\bar{{A}}<0): "
-          f"{a['repulsion_edge_count']:,}  最強={a['max_repulsion']:.4f}")
-    print(f"        ※ 異質排斥邊會將 (ŷ_i+ŷ_j)² 推向兩極，從根本切斷 GNN 過度平滑")
+    # 微觀稽核：找一個 hub 節點檢視其拓樸力場（論文視覺化用）
+    print("\n-> [Audit] LaplacianInterpretabilityAuditor: hub 節點力場檢驗...")
+    interp = LaplacianInterpretabilityAuditor(config)
+    hub_id = interp.find_hub_node(L_tilde)
+    hub_audit = interp.audit_node(L_tilde, hub_id)
+    print(f"   * Hub 節點 ID     : {hub_audit['node_id']}")
+    print(f"   * 連線數 (NNZ)    : {hub_audit['degree_nnz']:,}")
+    print(f"   * 對角線值        : {hub_audit['diag_val']:.4f}")
+    print(f"   * 最強吸引力      : {hub_audit['max_attraction']:.4f} "
+          f"(共 {hub_audit['attraction_edge_count']} 條)")
+    print(f"   * 最強推斥力      : {hub_audit['max_repulsion']:.4f} "
+          f"(共 {hub_audit['repulsion_edge_count']} 條)")
 
-    print(f"--- [{label}] §3.3.1  Laplacian 管線完成 (\\tilde{{L}}.nnz={L_tilde.nnz:,}) ---")
+    print(f"\n V Stage B 完成：對稱正規化 L̃ 已就緒。")
     return L_tilde, d_bar
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# §C  λ 閘門：基於圖譜密度的拓樸梯度開關
-#
-# 動機：在預熱期（warmup）或極稀疏快照下，\tilde{L} 的訊噪比過低，
-# 直接注入拓樸梯度只會引入雜訊。我們依 NNZ 門檻決定 λ：
-#   nnz(\tilde{L}) <  threshold → λ = 0  → SpMVTopologicalEngine 直接 short-circuit
-#   nnz(\tilde{L}) >= threshold → λ = base_lambda（YAML 設定）
+# 第四部分：Custom Eval Metric (對應 custom obj 下的 AUCPR 監控)
 # ══════════════════════════════════════════════════════════════════════════════
 
-def determine_lambda_t(L_tilde: sp.csr_matrix, config: dict) -> float:
-    gating = config.get('topological_gating', {})
-    min_nnz     = int(gating.get('min_nnz_threshold', 5000))
-    base_lambda = float(gating.get('lambda_base',
-                                   config.get('regularization_gating', {}).get('base_lambda', 0.1)))
-
-    nnz = L_tilde.nnz
-    if nnz < min_nnz:
-        print(f"   * [λ Gating] NNZ={nnz:,} < threshold={min_nnz:,} "
-              f"→ λ=0.0 (warmup, 退化為純 Focal Loss)")
-        return 0.0
-    print(f"   * [λ Gating] NNZ={nnz:,} ≥ threshold={min_nnz:,} "
-          f"→ λ={base_lambda} (拓樸梯度啟動)")
-    return base_lambda
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# §D  C2 訓練主流程：客製化目標函數 + 全局推論回呼
-#
-# 核心拼裝（§3.4.2 + §3.4.3）：
-#   1. EMAGlobalPredictionCacheManager
-#        - 預配置 14 MB 連續記憶體池儲存 ŷ^{(t-1)}（全 3.7M 節點 logits）
-#        - 動態 α 排程：前期穩健漸進 → 後期高度信任
-#   2. LaplacianObjectiveFactory
-#        - 閉包綁定 (\tilde{L}, d_bar, λ, active_indices=train_idx, cache_manager)
-#        - 每次 grad/hess 呼叫：
-#            (a) Focal Loss 局部梯度       → batch 空間
-#            (b) λ \tilde{L} ŷ^{(t-1)}    → 全域 SpMV 一次到位
-#            (c) Assembler 降維 + 凸性防護 → 餵 XGBoost
-#   3. GlobalGraphUpdateCallback
-#        - 每棵樹生長完畢後 model.predict(d_global, output_margin=True)
-#        - 透過 EMA 注回快取，下一棵樹的拓樸梯度立即可用
-# ══════════════════════════════════════════════════════════════════════════════
-
-def train_c2(
-        config:        dict,
-        X_train_aug:   np.ndarray,
-        y_train:       np.ndarray,
-        X_val_aug:     np.ndarray,
-        y_val:         np.ndarray,
-        X_global_aug:  np.ndarray,
-        train_idx:     np.ndarray,
-        L_tilde:       sp.csr_matrix,
-        total_nodes:   int
-) -> Tuple[xgb.Booster, EMAGlobalPredictionCacheManager]:
+def aucpr_logit_metric(preds: np.ndarray, dtrain: xgb.DMatrix) -> Tuple[str, float]:
     """
-    訓練 C2 模型。
-    對應論文 §3.4.2 + §3.4.3 之延遲逼近梯度管線。
+    當使用 custom_objective 時，preds 為原始 margin (logits)。
+    AUCPR 是 ranking-based，sigmoid 是單調變換，所以 ranking 不變、AUCPR 數值相同。
+    這裡明確 sigmoid 一次只是為了讓 metric 數值與評估期間 (使用 prob) 完全一致，
+    避免讀者誤解。
+    """
+    labels = dtrain.get_label()
+    # 數值穩定的 sigmoid（避免 overflow）
+    safe_logits = np.clip(preds, -50.0, 50.0)
+    probs = 1.0 / (1.0 + np.exp(-safe_logits))
+    aucpr = float(average_precision_score(labels, probs))
+    return 'AUCPR', aucpr
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 第五部分：Stage C — DSGLR-GBoost 訓練 (對應 3.3.2 + 3.4.x)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def train_dsglr_gboost(
+        config:    dict,
+        X_global:  np.ndarray,
+        y_global:  np.ndarray,
+        train_idx: np.ndarray,
+        val_idx:   np.ndarray,
+        L_tilde:   sp.csr_matrix,
+        d_bar:     np.ndarray) -> xgb.Booster:
+    """
+    訓練 c2 階段的 DSGLR-GBoost。
+
+    架構
+    ────
+      [DSL8] EMAGlobalPredictionCacheManager  (3.4.2 延遲快取)
+      [Booster] LaplacianObjectiveFactory     (3.3.2 全局對抗目標 + 3.4.3 SpMV)
+      [DSL8] GlobalGraphUpdateCallback        (每棵樹後 O(|E|) 同步 f_global)
+      [XGBoost] xgb.train(obj=..., callbacks=[callback])
     """
     print("\n" + "=" * 70)
-    print("[C2 Train] 客製化目標函數 + 拓樸梯度注入啟動")
+    print(" Stage C：DSGLR-GBoost 訓練 (3.3.2 + 3.4.x)")
     print("=" * 70)
-    print(f"   * X_train_aug : {X_train_aug.shape}")
-    print(f"   * X_val_aug   : {X_val_aug.shape}")
-    print(f"   * X_global_aug: {X_global_aug.shape}  ← 給 GlobalGraphUpdateCallback 推論用")
-    print(f"   * \\tilde{{L}} NNZ : {L_tilde.nnz:,}")
 
-    # ── DMatrix 建構 ───────────────────────────────────────────────────────────
-    dtrain  = xgb.DMatrix(X_train_aug,  label=y_train)
-    dval    = xgb.DMatrix(X_val_aug,    label=y_val)
-    # dglobal 不需要 label，僅用於 callback 對全節點推論
-    dglobal = xgb.DMatrix(X_global_aug)
-    print(f"   * DMatrix(train/val/global) 建構完成")
+    total_nodes = config['dataset']['total_nodes']
 
-    # ── §3.4.2  EMA 全域快取初始化（14 MB 記憶體池）────────────────────────────
+    # ─── 訓練/驗證資料切片 ────────────────────────────────────────────────────
+    X_train = X_global[train_idx]
+    y_train = y_global[train_idx].astype(np.float32)
+    X_val   = X_global[val_idx]
+    y_val   = y_global[val_idx].astype(np.float32)
+    print(f"\n-> [Data] 訓練集 X={X_train.shape}, y={y_train.shape}")
+    print(f"-> [Data] 驗證集 X={X_val.shape}, y={y_val.shape}")
+
+    # ─── 三組 DMatrix ─────────────────────────────────────────────────────────
+    # dtrain / dval：訓練與監控用
+    # dglobal     ：給 GlobalGraphUpdateCallback 用（每棵樹後對全 N 個節點推論
+    #               以更新 f_global 拓樸快取）
+    print("\n-> [DMatrix] 建構 dtrain / dval / dglobal (含 3.7M 節點)...")
+    t0 = time.perf_counter()
+    dtrain  = xgb.DMatrix(X_train, label=y_train)
+    dval    = xgb.DMatrix(X_val,   label=y_val)
+    dglobal = xgb.DMatrix(X_global)   # ★ 全節點 DMatrix，供 callback 同步用
+    print(f"   * 建構耗時: {time.perf_counter()-t0:.2f} 秒")
+
+    # ─── DSL8.1：初始化 EMA 全局快取 ─────────────────────────────────────────
+    # initial_logit = log(prior / (1 - prior))，這是極度不平衡分類下最自然的初始
+    # 預測偏移量。所有節點的 f_global 初值都設為這個 logit (≈ -4.30 for DGraph-Fin)。
+    print("\n-> [DSL8.1] 初始化 EMA 全域快取 f_global...")
     cache_manager = EMAGlobalPredictionCacheManager(config)
     cache_manager.initialize_window_cache()
-    print(f"\n-> [§3.4.2 Cache] EMAGlobalPredictionCacheManager 初始化完成")
-    print(f"   * shape           : {cache_manager.f_global.shape}")
-    print(f"   * initial_logit   : {cache_manager.initial_logit:.4f}  "
-          f"(prior fraud ratio={cache_manager.prior_prob:.4%})")
-    print(f"   * EMA α schedule  : {cache_manager.alpha_init:.2f} → {cache_manager.alpha_final:.2f} "
-          f"(warmup={cache_manager.warmup_rounds} rounds)")
+    print(f"   * num_nodes      : {cache_manager.num_nodes:,}")
+    print(f"   * prior_prob     : {cache_manager.prior_prob:.4f}")
+    print(f"   * initial_logit  : {cache_manager.initial_logit:.4f}")
+    print(f"   * EMA α (init→fin): {cache_manager.alpha_init} → {cache_manager.alpha_final}")
+    print(f"   * EMA warmup     : {cache_manager.warmup_rounds} 棵樹")
 
-    # ── λ 閘門 ────────────────────────────────────────────────────────────────
-    lambda_t = determine_lambda_t(L_tilde, config)
-
-    # ── §3.4.3  LaplacianObjectiveFactory（閉包綁定 \tilde{L}）─────────────────
-    print(f"\n-> [§3.4.3 SpMV] LaplacianObjectiveFactory 閉包綁定...")
-    factory = LaplacianObjectiveFactory(
+    # ─── DSL9.x：建構 LaplacianObjectiveFactory（含閉包） ────────────────────
+    # lambda_t 為固定常數（c2 階段刻意關閉預熱閘門排程，把變因鎖定）
+    # 從 YAML 的 topological_gating.lambda_base 讀取（fallback to 0.1）
+    lambda_t = float(config.get('topological_gating', {}).get('lambda_base', 0.1))
+    print(f"\n-> [DSL9.x] LaplacianObjectiveFactory: lambda_t = {lambda_t} (固定，無排程)...")
+    obj_factory = LaplacianObjectiveFactory(
         config         = config,
         L_tilde        = L_tilde,
         cache_manager  = cache_manager,
         lambda_t       = lambda_t,
         active_indices = train_idx.astype(np.int32),
     )
-    custom_obj = factory.get_objective()
-    print(f"   * active_indices = train_idx ({len(train_idx):,} 節點)")
-    print(f"   * λ = {lambda_t}")
+    custom_obj = obj_factory.get_objective()
 
-    # ── §3.4.2  GlobalGraphUpdateCallback（每樹後注回快取）────────────────────
-    update_callback = GlobalGraphUpdateCallback(
+    # ─── DSL8.4：GlobalGraphUpdateCallback ───────────────────────────────────
+    # 每棵樹生長完畢後，對 dglobal 推論一次取得 f_current_t (length=N)，
+    # 透過 EMA 原地更新 cache_manager.f_global，驅動 3.4.2 的延遲逼近。
+    print("\n-> [DSL8.4] GlobalGraphUpdateCallback: 每棵樹後同步 f_global...")
+    callback = GlobalGraphUpdateCallback(
         cache_manager = cache_manager,
         dglobal       = dglobal,
         total_nodes   = total_nodes,
     )
-    print(f"   * Callback 掛載：每棵樹後 predict(d_global) → EMA 注回快取")
 
-    # ── 超參數（與 C1 對齊；不設 'objective'，由 custom obj 接管）──────────────
+    # ─── XGBoost 超參數 ──────────────────────────────────────────────────────
+    # 與 Baseline A 高度對齊：max_depth/lr/sub/col/min_child 完全相同。
+    # 唯一的關鍵差異：
+    #   1. 不設 'objective' (我們用 custom obj=Focal+Laplacian)
+    #   2. 不設 'scale_pos_weight' (Focal Loss 自帶 alpha 處理不平衡)
+    #   3. 'base_score' 設為 initial_logit，讓第 1 棵樹的初始預測與 cache 對齊
+    #   4. 'eval_metric: aucpr' 仍可用 (AUCPR 是 ranking-based)
     model_cfg    = config.get('model', {})
     baseline_cfg = config.get('baseline_xgboost', {})
 
     params = {
         'tree_method':       'hist',
-        'max_depth':         baseline_cfg.get('max_depth',        model_cfg.get('max_depth', 6)),
-        'learning_rate':     baseline_cfg.get('learning_rate',    model_cfg.get('learning_rate', 0.05)),
-        'subsample':         baseline_cfg.get('subsample',        0.8),
-        'colsample_bytree':  baseline_cfg.get('colsample_bytree', 0.8),
-        'min_child_weight':  baseline_cfg.get('min_child_weight', 5),
-        'reg_alpha':         baseline_cfg.get('reg_alpha',        0.1),
-        'reg_lambda':        baseline_cfg.get('reg_lambda',       1.0),
-        # 注意：custom obj 接管時不設 'objective' 字串，但仍需 eval_metric 監控
-        'eval_metric':       'aucpr',
-        'base_score':        0.5,   # custom obj 下 XGBoost 內部會轉為 logit 0.0
+        'max_depth':         model_cfg.get('max_depth',         6),
+        'learning_rate':     model_cfg.get('learning_rate',     0.02),
+        'subsample':         model_cfg.get('subsample',         0.8),
+        'colsample_bytree':  model_cfg.get('colsample_bytree',  0.8),
+        'min_child_weight':  model_cfg.get('min_child_weight',  5),
+        'reg_alpha':         model_cfg.get('reg_alpha',         0.1),
+        'reg_lambda':        baseline_cfg.get('reg_lambda',     1.0),
+
+        # ★ 不設 'objective'：使用 custom obj
+        # ★ 不設 'scale_pos_weight'：Focal Loss 自行處理不平衡
+        'eval_metric':       'aucpr',          # 仍可監控 AUCPR (ranking-based)
+        'base_score':        cache_manager.initial_logit,  # 對齊 EMA cache 初值
         'verbosity':         0,
         'seed':              42,
-        # 不設 scale_pos_weight：類別不平衡由 Focal Loss 的 alpha=0.75 接手
     }
 
+    # 訓練輪數策略：使用 baseline 的 num_boost_round / early_stopping，
+    # 確保 c2 與 Baseline A 在訓練量級上完全可比。
     num_boost_round       = baseline_cfg.get('num_boost_round',       500)
-    early_stopping_rounds = baseline_cfg.get('early_stopping_rounds',  30)
+    early_stopping_rounds = baseline_cfg.get('early_stopping_rounds', 30)
 
     print(f"\n-> [Params]")
     for k, v in params.items():
-        print(f"   * {k:<22}: {v}")
-    print(f"   * num_boost_round      : {num_boost_round}")
-    print(f"   * early_stopping_rounds: {early_stopping_rounds}")
-    print(f"   * Custom Objective     : LaplacianObjectiveFactory (Focal + Topo)")
+        print(f"   * {k:<20}: {v}")
+    print(f"   * num_boost_round    : {num_boost_round}")
+    print(f"   * early_stopping     : {early_stopping_rounds}")
 
-    # ── 訓練啟動 ─────────────────────────────────────────────────────────────
-    print(f"\n-> [Training] 啟動（最多 {num_boost_round} 棵樹）...")
-    t0 = time.perf_counter()
-    evals_result: Dict[str, Any] = {}
+    # ─── 啟動訓練 ────────────────────────────────────────────────────────────
+    print(f"\n-> [Training] 啟動 DSGLR-GBoost 訓練（最多 {num_boost_round} 棵樹）...")
+    t_train_start = time.perf_counter()
+    evals_result = {}
     bst = xgb.train(
         params                = params,
         dtrain                = dtrain,
         num_boost_round       = num_boost_round,
+        obj                   = custom_obj,            # ★ Focal + Laplacian 客製目標
+        custom_metric         = aucpr_logit_metric,    # ★ logit-aware AUCPR
+        maximize              = True,                  # AUCPR 越大越好
         evals                 = [(dtrain, 'train'), (dval, 'val')],
         early_stopping_rounds = early_stopping_rounds,
         evals_result          = evals_result,
-        verbose_eval          = 50,
-        obj                   = custom_obj,
-        callbacks             = [update_callback],
+        callbacks             = [callback],            # ★ 每棵樹後同步 f_global
+        verbose_eval          = 25,
     )
-    elapsed = time.perf_counter() - t0
+    train_elapsed = time.perf_counter() - t_train_start
 
-    best_round     = bst.best_iteration + 1
-    best_val_aucpr = evals_result['val']['aucpr'][bst.best_iteration]
+    best_round = bst.best_iteration + 1
+    # custom_metric 的回傳鍵在 evals_result 中為 'AUCPR'
+    best_val_aucpr = evals_result['val']['AUCPR'][bst.best_iteration]
 
-    print(f"\n-> [Training Done] 耗時: {elapsed:.2f} 秒")
-    print(f"   * 最佳迭代輪數    : {best_round}")
-    print(f"   * 最佳 Val AUCPR  : {best_val_aucpr:.4f}")
+    print(f"\n-> [Training Done] 耗時: {train_elapsed:.2f} 秒")
+    print(f"   * 最佳迭代輪數 (Best Round): {best_round}")
+    print(f"   * 最佳 Val AUCPR (custom)  : {best_val_aucpr:.4f}")
 
-    return bst, cache_manager
+    return bst
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# §E  評估（custom obj 下推論需手動 sigmoid 還原機率）
+# 第六部分：評估階段 (與 Baseline A 對齊)
 # ══════════════════════════════════════════════════════════════════════════════
 
-def evaluate_c2(
+def evaluate_dsglr_gboost(
         config:    dict,
         bst:       xgb.Booster,
-        X_val:     np.ndarray,
-        y_val:     np.ndarray,
-        X_test:    np.ndarray,
-        y_test:    np.ndarray
-) -> Dict[str, Any]:
+        X_global:  np.ndarray,
+        y_global:  np.ndarray,
+        val_idx:   np.ndarray,
+        test_idx:  np.ndarray) -> Dict[str, Dict[str, float]]:
     """
-    評估 C2。
-    重點：custom obj 下 bst.predict() 預設仍會套 sigmoid（XGBoost 推斷該套
-    binary:logistic-style 後處理），但為了萬無一失，我們強制 output_margin=True
-    取出 raw logits 後手動套 sigmoid，與訓練端的 logit 空間嚴格對齊。
+    與 Baseline A 採用完全相同的 MetricsEvaluator (AUCPR / ROC_AUC / Recall@K)。
+    唯一差異：custom obj 輸出 logit，需要手動 sigmoid → prob 後再餵給 evaluator。
     """
     print("\n" + "=" * 70)
-    print("[C2 Eval] 評估啟動 (Focal Loss + Laplacian Regularized Booster)")
+    print(" Stage D：評估 (與 Baseline A 對齊)")
     print("=" * 70)
 
-    for name, y in [('Val', y_val), ('Test', y_test)]:
+    y_val_true  = y_global[val_idx]
+    y_test_true = y_global[test_idx]
+
+    for name, y in [('Val', y_val_true), ('Test', y_test_true)]:
         n_fraud = int(np.sum(y == 1))
-        ratio   = n_fraud / len(y) * 100 if len(y) > 0 else 0
-        print(f"-> [{name}] 節點數: {len(y):,} | 詐騙: {n_fraud:,} | 詐騙率: {ratio:.2f}%")
+        ratio   = n_fraud / len(y) * 100 if len(y) > 0 else 0.0
+        print(f"-> [{name}] 節點數: {len(y):,} | 詐騙: {n_fraud:,} ({ratio:.2f}%)")
 
-    d_val  = xgb.DMatrix(X_val)
-    d_test = xgb.DMatrix(X_test)
+    d_val  = xgb.DMatrix(X_global[val_idx])
+    d_test = xgb.DMatrix(X_global[test_idx])
 
-    print("\n-> [Inference] 啟動硬體探針...")
+    print(f"\n-> [Inference] 啟動硬體探針，執行推論...")
     profiler = HardwareProfiler()
     profiler.start()
 
+    # ★ 注意：custom obj 下 bst.predict 預設輸出的就是 raw margin (logit)
+    #         我們明確用 output_margin=True 標示意圖，並手動 sigmoid。
     best_ntree = bst.best_iteration + 1
+    val_logit  = bst.predict(d_val,  iteration_range=(0, best_ntree), output_margin=True)
+    test_logit = bst.predict(d_test, iteration_range=(0, best_ntree), output_margin=True)
 
-    # custom obj 下強制 output_margin=True，再手動套 sigmoid
-    val_logits  = bst.predict(d_val,  iteration_range=(0, best_ntree), output_margin=True)
-    test_logits = bst.predict(d_test, iteration_range=(0, best_ntree), output_margin=True)
-    val_prob    = 1.0 / (1.0 + np.exp(-val_logits))
-    test_prob   = 1.0 / (1.0 + np.exp(-test_logits))
+    val_prob  = 1.0 / (1.0 + np.exp(-np.clip(val_logit,  -50.0, 50.0)))
+    test_prob = 1.0 / (1.0 + np.exp(-np.clip(test_logit, -50.0, 50.0)))
 
     metrics_hw = profiler.stop()
 
-    evaluator    = MetricsEvaluator(top_k_ratios=[0.01, 0.05])
-    val_metrics  = evaluator.compute_comprehensive_metrics(y_val,  val_prob)
-    test_metrics = evaluator.compute_comprehensive_metrics(y_test, test_prob)
+    evaluator = MetricsEvaluator(top_k_ratios=[0.01, 0.05])
+    val_metrics  = evaluator.compute_comprehensive_metrics(y_val_true,  val_prob)
+    test_metrics = evaluator.compute_comprehensive_metrics(y_test_true, test_prob)
 
     print("\n" + "-" * 60)
-    print(" # 效能評估報告 (C2: Focal Loss + Signed Laplacian Reg)")
+    print(" # 效能評估報告 (c2: Static Signed Laplacian + XGBoost)")
     print("-" * 60)
-    print(f"【Validation Set】  (n={len(y_val):,}, fraud={int(np.sum(y_val==1)):,})")
+
+    print(f"【Validation Set】 (n={len(val_idx):,}, fraud={int(np.sum(y_val_true==1)):,})")
     for k, v in val_metrics.items():
         print(f"  * {k:<14}: {v:.4f}")
-    print(f"\n【Test Set】  (n={len(y_test):,}, fraud={int(np.sum(y_test==1)):,})")
+
+    print(f"\n【Test Set】 (n={len(test_idx):,}, fraud={int(np.sum(y_test_true==1)):,})")
     for k, v in test_metrics.items():
         print(f"  * {k:<14}: {v:.4f}")
 
     print("\n" + "-" * 60)
-    print(" # 硬體資源報告")
+    print(" # 硬體資源吃載報告 (Hardware Profiling)")
     print("-" * 60)
     for k, v in metrics_hw.items():
         print(f"  * {k:<18}: {v:.2f} MB")
 
     print("\n" + "=" * 70)
-    print(" [學術定位] C2 相對於 C1 的增益分析：")
+    print(" [學術定位] c2 結果 vs Baseline A：")
     print(f"   AUCPR(Val)  = {val_metrics['AUCPR']:.4f}")
     print(f"   AUCPR(Test) = {test_metrics['AUCPR']:.4f}")
-    print(" [預期效應] Focal Loss 緩解極端不平衡 + Laplacian 正則化將異質鄰居")
-    print("            推向 logits 兩極，藉此切開詐騙犯與其偽裝的正常節點。")
-    print(" [下一步] C3 將在此基礎上引入時間滑動視窗（PIT 動態圖譜流）。")
+    print(" [比較對象] Baseline A (純表格 XGBoost，禁用任何圖資訊)")
+    print(" [預期]     若 c2 > Baseline A，即可論證『靜態符號圖拓樸正則化』有效，")
+    print("            為後續 c3 (PIT 滑動視窗版本) 累積信心。")
     print("=" * 70)
 
     return {'val': val_metrics, 'test': test_metrics, 'hw': metrics_hw}
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# §F  主程式入口
+# 第七部分：主程式 Runner
 # ══════════════════════════════════════════════════════════════════════════════
 
 def run_c2(config_path: str = 'configs/dgraph_fin.yaml') -> Dict:
     """
-    C2 完整執行流程。
+    完整執行 c2（Static Signed Graph Laplacian + XGBoost）並回傳評估結果字典。
     流程：
-      §1 資料載入 → §2 OOT 切分 → §3 Auto-Profile → §4 PIT 三快照 + 符號權重管線
-      → §5 \tilde{L} 建構 (DSL6) → §6 全節點向量化圖特徵 → §7 24 維特徵組裝
-      → §8 客製化目標函數訓練 → §9 評估
+      Stage 0: 讀檔 + OOT 切分
+      Stage A: 靜態符號圖建構 (3.2.1 ~ 3.2.3)
+      Stage B: 對稱正規化符號 Laplacian (3.3.1)
+      Stage C: DSGLR-GBoost 訓練 (3.3.2 + 3.4.x)
+      Stage D: 評估
     """
-    config      = load_config(config_path)
-    total_nodes = config['dataset']['total_nodes']
+    config = load_config(config_path)
 
     print("\n" + "=" * 70)
-    print(" C2：動態符號圖拉普拉斯正則化 + Focal Loss + 延遲預測管線")
-    print(" 定位：在 C1 的 24 維特徵基礎上，將拓樸先驗從『特徵空間』")
-    print("       提升到『梯度空間』，對抗高度異質性詐騙網路。")
-    print(" 對應論文章節：§3.3.1 / §3.3.2 / §3.3.3 / §3.4.1 / §3.4.2 / §3.4.3")
+    print(" c2: Static Signed Graph-Laplacian Regularized XGBoost")
+    print(" 定位：bottom-up 整合的第一步——把『靜態符號圖拓樸正則化』")
+    print("       接到純表格 XGBoost 上，鎖定變因驗證 3.2~3.4 的有效性。")
     print("=" * 70)
 
-    # ── §1  資料載入 ──────────────────────────────────────────────────────────
-    X_global, y_global, node_birth_times, src_arr, dst_arr, edge_ts = load_raw_data(config)
-
-    # ── §2  OOT 切分 ──────────────────────────────────────────────────────────
+    # ─── Stage 0：載入資料 + OOT 切分 ─────────────────────────────────────────
+    X_global, y_global, node_birth_times, src_arr, dst_arr, edge_timestamps = \
+        load_raw_data(config)
     train_idx, val_idx, test_idx = build_oot_splits(config, y_global, node_birth_times)
     _print_split_summary(y_global, train_idx, val_idx, test_idx)
 
-    # ── §3  Auto-profile（與 C1 同步）─────────────────────────────────────────
-    print("\n-> [Auto Profiling] 找出 Top-K 鑑別特徵（僅使用訓練集標籤）...")
-    profiler_dsl5 = FeatureDivergenceProfiler(config)
-    top_k_indices, profile_metrics = profiler_dsl5.profile_features(
-        X_global[train_idx], y_global[train_idx]
-    )
-    print(f"   * Top-K 特徵索引: {top_k_indices}")
-    print(f"   * 發散度分數: {profile_metrics.get('top_k_scores', [])}")
-    yaml_hetero_feats = config.get('domain_rules', {}).get('hetero_anomaly_features', [])
-    if not yaml_hetero_feats and top_k_indices:
-        config.setdefault('domain_rules', {})['hetero_anomaly_features'] = top_k_indices
-        print(f"   * 自動注入 hetero_anomaly_features = {top_k_indices}")
-    else:
-        print(f"   * 使用 YAML 預設 hetero_anomaly_features = {yaml_hetero_feats}")
-
-    # ── §4  三快照 + 符號權重管線 ─────────────────────────────────────────────
-    train_cutoff = int(node_birth_times[train_idx].min())
-    val_cutoff   = int(node_birth_times[val_idx].min())
-    test_cutoff  = int(node_birth_times[test_idx].min())
-    print(f"\n-> [PIT Cutoffs] Train: {train_cutoff} | Val: {val_cutoff} | Test: {test_cutoff}")
-
-    # Train 快照（同時供 \tilde{L} 與全局推論特徵使用）
-    print("\n" + "─" * 60)
-    print("[Train Snapshot] §3.2.3 PIT CSR 建構")
-    csr_train, vr_t, vc_t = build_pit_snapshot_csr(
-        src_arr, dst_arr, edge_ts, train_cutoff, total_nodes, config, label="Train"
-    )
-    print("[Train Snapshot] §3.2.1 + §3.2.2 符號權重管線")
-    csr_train, _ = run_signed_weight_pipeline(
-        csr_train, vr_t, vc_t, X_global, config, label="Train"
+    # ─── Stage A：靜態符號圖建構 ─────────────────────────────────────────────
+    W_csr = build_static_signed_graph(
+        config, X_global, y_global, train_idx,
+        src_arr, dst_arr, edge_timestamps
     )
 
-    # Val 快照
-    print("\n" + "─" * 60)
-    print("[Val Snapshot] §3.2.3 PIT CSR 建構")
-    csr_val, vr_v, vc_v = build_pit_snapshot_csr(
-        src_arr, dst_arr, edge_ts, val_cutoff, total_nodes, config, label="Val"
-    )
-    print("[Val Snapshot] §3.2.1 + §3.2.2 符號權重管線")
-    csr_val, _ = run_signed_weight_pipeline(
-        csr_val, vr_v, vc_v, X_global, config, label="Val"
-    )
+    # ─── Stage B：對稱正規化符號 Laplacian ───────────────────────────────────
+    L_tilde, d_bar = build_signed_laplacian(config, W_csr)
 
-    # Test 快照
-    print("\n" + "─" * 60)
-    print("[Test Snapshot] §3.2.3 PIT CSR 建構")
-    csr_test, vr_te, vc_te = build_pit_snapshot_csr(
-        src_arr, dst_arr, edge_ts, test_cutoff, total_nodes, config, label="Test"
-    )
-    print("[Test Snapshot] §3.2.1 + §3.2.2 符號權重管線")
-    csr_test, _ = run_signed_weight_pipeline(
-        csr_test, vr_te, vc_te, X_global, config, label="Test"
+    # ★ 釋放不再需要的 W_csr (節省記憶體；L_tilde 已含完整拓樸資訊)
+    del W_csr
+
+    # ─── Stage C：DSGLR-GBoost 訓練 ──────────────────────────────────────────
+    bst = train_dsglr_gboost(
+        config, X_global, y_global, train_idx, val_idx, L_tilde, d_bar
     )
 
-    # ── §5  §3.3.1  從訓練快照建構符號拉普拉斯 \tilde{L} ──────────────────────
-    print("\n" + "═" * 60)
-    L_tilde, d_bar = build_signed_laplacian(csr_train, config, label="Train")
-    print("═" * 60)
-
-    # ── §6  圖結構特徵萃取 ────────────────────────────────────────────────────
-    train_label_mask = np.zeros(total_nodes, dtype=bool)
-    train_label_mask[train_idx] = True
-
-    print("\n" + "─" * 60)
-    print("[Graph Feature Extraction] 訓練/驗證/測試三套快照各自萃取（與 C1 一致）")
-    X_graph_train = extract_graph_features(
-        csr_train, train_idx, y_global, train_label_mask, total_nodes, config, label="Train"
-    )
-    X_graph_val = extract_graph_features(
-        csr_val, val_idx, y_global, train_label_mask, total_nodes, config, label="Val"
-    )
-    X_graph_test = extract_graph_features(
-        csr_test, test_idx, y_global, train_label_mask, total_nodes, config, label="Test"
+    # ─── Stage D：評估 ──────────────────────────────────────────────────────
+    results = evaluate_dsglr_gboost(
+        config, bst, X_global, y_global, val_idx, test_idx
     )
 
-    # ── §6.5  全節點圖特徵（向量化版，給 GlobalGraphUpdateCallback 使用）──────
-    print("\n" + "─" * 60)
-    print("[Global Graph Feature] 對全 N 節點向量化計算（與 \\tilde{L} 同源於訓練快照）")
-    X_graph_global = extract_graph_features_vectorized(
-        csr_train, y_global, train_label_mask, total_nodes, label="Global"
-    )
-
-    # ── §7  特徵組裝 (17 + 7 = 24) ───────────────────────────────────────────
-    print("\n-> [Feature Concat] 合併原始特徵 (17 維) + 圖結構特徵 (7 維) = 24 維")
-    X_train_aug  = build_augmented_features(X_global, X_graph_train, train_idx)
-    X_val_aug    = build_augmented_features(X_global, X_graph_val,   val_idx)
-    X_test_aug   = build_augmented_features(X_global, X_graph_test,  test_idx)
-    X_global_aug = np.concatenate([X_global, X_graph_global], axis=1).astype(np.float32)
-    print(f"   * X_train_aug : {X_train_aug.shape}")
-    print(f"   * X_val_aug   : {X_val_aug.shape}")
-    print(f"   * X_test_aug  : {X_test_aug.shape}")
-    print(f"   * X_global_aug: {X_global_aug.shape}  (供 callback 推論)")
-
-    # 釋放暫存圖特徵（X_global_aug 已包含全部所需資訊）
-    del X_graph_global
-
-    y_train = y_global[train_idx].astype(np.float32)
-    y_val   = y_global[val_idx].astype(np.float32)
-    y_test  = y_global[test_idx].astype(np.float32)
-
-    # ── §8  C2 訓練（客製化目標函數 + 回呼）────────────────────────────────────
-    bst, cache_manager = train_c2(
-        config, X_train_aug, y_train, X_val_aug, y_val,
-        X_global_aug, train_idx, L_tilde, total_nodes
-    )
-
-    # ── §9  評估 ──────────────────────────────────────────────────────────────
-    results = evaluate_c2(config, bst, X_val_aug, y_val, X_test_aug, y_test)
+    from utils.evaluate_integrated import evaluate_c2_extended
+    # 取代原本的 evaluate_dsglr_gboost(config, bst, X_global, y_global, val_idx, test_idx)
+    results = evaluate_c2_extended(config, bst, X_global, y_global, val_idx, test_idx)
 
     return results
 
 
-# ──────────────────────────────────────────────────────────────────────────────
 if __name__ == '__main__':
     config_candidates = [
         'configs/dgraph_fin.yaml',
-        os.path.join(os.path.dirname(__file__), 'configs', 'dgraph_fin.yaml'),
+        os.path.join(_PROJECT_ROOT, 'configs', 'dgraph_fin.yaml'),
     ]
     cfg_path = next((p for p in config_candidates if os.path.exists(p)), None)
     if cfg_path is None:

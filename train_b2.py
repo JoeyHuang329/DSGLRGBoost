@@ -817,107 +817,156 @@ def train_b2(
 # Section 7：評估（與 train_b1.py 對齊，追加 B1 vs B2 增量比較）
 # ══════════════════════════════════════════════════════════════════════════════
 
+# 修正摘要
+# ────────
+# 1. 以 ExtendedMetricsEvaluator 取代原本的 MetricsEvaluator，
+#    補齊 Confusion Matrix、F1 95% CI、Precision、Recall 等學術指標。
+#
+# 2. Threshold 策略對齊 B1：在 val 的 PR 曲線上尋找最大 F1 threshold，
+#    再同步套用到 val + test（嚴格 PIT 防穿越協議）。
+#
+# 3. 增量比較的 AUCPR 讀取鍵名對齊：
+#    原本讀 b1_results[split]['AUCPR']（MetricsEvaluator 的鍵名），
+#    現改讀 b1_results[split]['AP']   （ExtendedMetricsEvaluator 的鍵名）。
+#    AP ≡ AUCPR（sklearn average_precision_score 慣例），兩者數值完全相同。
+#
+# 4. 回傳結構與 evaluate_b1 完全一致，方便 run_ablation.py 做橫向比較：
+#    {
+#      'threshold_strategy': str,
+#      'threshold_value':    float,
+#      'val':  { 'AP', 'AUCPR', 'ROC_AUC', 'Precision', 'Recall',
+#                'F1', 'F1_mean_bs', 'F1_95CI_lo', 'F1_95CI_hi',
+#                'TP', 'FP', 'FN', 'TN',
+#                'Recall@1%', 'Recall@5%' },
+#      'test': { … 同上 … },
+#      'hw':   { … HardwareProfiler 輸出 … },
+#    }
+# ══════════════════════════════════════════════════════════════════════════════
+ 
 def evaluate_b2(
         config:           dict,
-        bst:              xgb.Booster,
-        X_aug_map:        Dict[str, np.ndarray],
-        y_global:         np.ndarray,
-        val_idx:          np.ndarray,
-        test_idx:         np.ndarray,
-        b1_results:       Optional[Dict] = None,
-        baseline_results: Optional[Dict] = None) -> Dict:
+        bst:              "xgb.Booster",
+        X_aug_map:        "Dict[str, np.ndarray]",
+        y_global:         "np.ndarray",
+        val_idx:          "np.ndarray",
+        test_idx:         "np.ndarray",
+        b1_results:       "Optional[Dict]" = None,
+        baseline_results: "Optional[Dict]" = None) -> "Dict":
     """
-    使用 MetricsEvaluator 計算完整評估指標。
-
+    使用 ExtendedMetricsEvaluator 計算完整評估指標，並與 B1 / Baseline A 做增量比較。
+ 
+    指標涵蓋
+    ────────
+    AP / AUCPR, ROC_AUC, Precision, Recall, F1 (point + 95% CI bootstrap),
+    Confusion Matrix (TP/FP/FN/TN), Recall@1%, Recall@5%
+ 
+    Threshold 策略
+    ─────────────
+    在 val 的 PR 曲線上尋找使 F1 最大化的 threshold，
+    再同步套用到 val + test（避免在 test 上挑 threshold 的循環論證）。
+ 
     增量比較
     ────────
-    若傳入 b1_results，額外計算 B2 vs B1 的 AUCPR 增量（量化符號圖特徵貢獻）。
-    若傳入 baseline_results，額外計算 B2 vs Baseline A 的增量。
+    b1_results / baseline_results 均需符合 ExtendedMetricsEvaluator.evaluate()
+    的回傳結構，即 results[split]['AP'] 可讀取 AUCPR 值。
     """
+    import numpy as np
+    import xgboost as xgb
+    from utils.metrics_extended import ExtendedMetricsEvaluator
+    from utils.metrics import HardwareProfiler
+ 
     print("\n" + "=" * 70)
     print("[B2 Eval] XGBoost + PIT 無符號度數 + 符號圖特徵 評估啟動")
     print("=" * 70)
-
+ 
     y_val_true  = y_global[val_idx]
     y_test_true = y_global[test_idx]
-
+ 
     d_val  = xgb.DMatrix(X_aug_map['X_aug_val'][val_idx],   feature_names=B2_FEAT_NAMES)
     d_test = xgb.DMatrix(X_aug_map['X_aug_test'][test_idx], feature_names=B2_FEAT_NAMES)
-
+ 
     print(f"\n-> [Inference] 啟動硬體探針，執行推論...")
     profiler = HardwareProfiler()
     profiler.start()
-
+ 
     best_ntree = bst.best_iteration + 1
     val_prob   = bst.predict(d_val,  iteration_range=(0, best_ntree))
     test_prob  = bst.predict(d_test, iteration_range=(0, best_ntree))
-
+ 
     metrics_hw = profiler.stop()
-
-    evaluator    = MetricsEvaluator(top_k_ratios=[0.01, 0.05])
-    val_metrics  = evaluator.compute_comprehensive_metrics(y_val_true,  val_prob)
-    test_metrics = evaluator.compute_comprehensive_metrics(y_test_true, test_prob)
-
-    # ── 主報告 ────────────────────────────────────────────────────────────────
-    print("\n" + "-" * 60)
-    print(" # 效能評估報告 (B2: XGBoost + PIT Degree + Signed Graph Features)")
-    print("-" * 60)
-
-    print(f"【Validation Set】  (n={len(val_idx):,}, fraud={int(np.sum(y_val_true==1)):,})")
-    for k, v in val_metrics.items():
-        print(f"  * {k:<14}: {v:.4f}")
-
-    print(f"\n【Test Set】  (n={len(test_idx):,}, fraud={int(np.sum(y_test_true==1)):,})")
-    for k, v in test_metrics.items():
-        print(f"  * {k:<14}: {v:.4f}")
-
+ 
+    # ── ExtendedMetricsEvaluator：val 挑 threshold → 同步套用到 val + test ───────
+    ext_eval = ExtendedMetricsEvaluator(
+        top_k_ratios=(0.01, 0.05),
+        bootstrap_n=1000,
+        ci_alpha=0.05,
+        seed=42,
+    )
+    ext_results = ext_eval.evaluate(
+        y_val=y_val_true, p_val=val_prob,
+        y_test=y_test_true, p_test=test_prob,
+    )
+    ext_eval.print_report(ext_results, header="B2 Extended Metrics")
+ 
+    # ── 硬體資源報告 ────────────────────────────────────────────────────────────
     print("\n" + "-" * 60)
     print(" # 硬體資源吃載報告 (Hardware Profiling)")
     print("-" * 60)
     for k, v in metrics_hw.items():
         print(f"  * {k:<18}: {v:.2f} MB")
-
-    # ── 增量比較：B2 vs B1 ────────────────────────────────────────────────────
+ 
+    # ── 增量比較 I：B2 vs B1（量化 DSL5 符號圖特徵的獨立增益）──────────────────
+    # 注意：b1_results 須為 ExtendedMetricsEvaluator.evaluate() 的回傳結構，
+    #       使用 b1_results[split]['AP'] 存取 AUCPR。
     if b1_results is not None:
         print("\n" + "=" * 70)
         print(" # 增量比較 I (B2 vs B1)  ← 量化符號圖特徵（DSL5）的獨立增益")
         print("=" * 70)
         for split in ['val', 'test']:
-            b2_aucpr = (val_metrics if split == 'val' else test_metrics)['AUCPR']
-            b1_aucpr = b1_results.get(split, {}).get('AUCPR', None)
+            b2_aucpr = ext_results[split]['AP']
+            b1_aucpr = b1_results.get(split, {}).get('AP', None)
             if b1_aucpr is not None:
                 delta = b2_aucpr - b1_aucpr
                 sign  = "+" if delta >= 0 else ""
                 badge = "↑ 符號圖有效！" if delta > 0 else "↓ 需檢視覆寫規則" if delta < 0 else "→ 持平"
                 print(f"  [{split.upper()}] AUCPR: B1={b1_aucpr:.4f} | "
                       f"B2={b2_aucpr:.4f} | Delta={sign}{delta:.4f}  {badge}")
-
-    # ── 增量比較：B2 vs Baseline A ────────────────────────────────────────────
+            else:
+                print(f"  [{split.upper()}] B1 結果不可用（b1_results['{split}']['AP'] 缺失），跳過比較。")
+ 
+    # ── 增量比較 II：B2 vs Baseline A（量化圖特徵工程的整體增益）───────────────
     if baseline_results is not None:
         print("\n" + "=" * 70)
         print(" # 增量比較 II (B2 vs Baseline A)  ← 量化圖特徵工程的整體增益")
         print("=" * 70)
         for split in ['val', 'test']:
-            b2_aucpr   = (val_metrics if split == 'val' else test_metrics)['AUCPR']
-            base_aucpr = baseline_results.get(split, {}).get('AUCPR', None)
+            b2_aucpr   = ext_results[split]['AP']
+            base_aucpr = baseline_results.get(split, {}).get('AP', None)
             if base_aucpr is not None:
                 delta = b2_aucpr - base_aucpr
                 sign  = "+" if delta >= 0 else ""
                 print(f"  [{split.upper()}] AUCPR: Baseline={base_aucpr:.4f} | "
                       f"B2={b2_aucpr:.4f} | Delta={sign}{delta:.4f}")
-
+            else:
+                print(f"  [{split.upper()}] Baseline 結果不可用，跳過比較。")
+ 
     # ── 學術消融定位 ──────────────────────────────────────────────────────────
     print("\n" + "=" * 70)
     print(" [學術定位] B2 消融點：")
-    print(f"   AUCPR(Val)  = {val_metrics['AUCPR']:.4f}")
-    print(f"   AUCPR(Test) = {test_metrics['AUCPR']:.4f}")
+    print(f"   AP/AUCPR(Val)  = {ext_results['val']['AP']:.4f}")
+    print(f"   AP/AUCPR(Test) = {ext_results['test']['AP']:.4f}")
+    print(f"   F1(Test)       = {ext_results['test']['F1']:.4f}  "
+          f"[95% CI: {ext_results['test']['F1_95CI_lo']:.4f}, "
+          f"{ext_results['test']['F1_95CI_hi']:.4f}]")
     print(" [設計說明] B2 = Pure XGBoost + PIT Degree Features + Signed Graph Features")
     print("          （目標函數仍為 binary:logistic，無 Laplacian 正則化）")
     print(" [下一步] B3 將在 B2 基礎上掛載 DSL6 Signed Laplacian + DSL7 ObjectiveWrapper，")
     print("          若 B3.AUCPR > B2.AUCPR，即可論證 Laplacian 正則化的獨立增益。")
     print("=" * 70)
-
-    return {'val': val_metrics, 'test': test_metrics, 'hw': metrics_hw}
+ 
+    # ── 回傳（整合 hw，保持與 evaluate_b1 一致的頂層結構）──────────────────────
+    ext_results['hw'] = metrics_hw
+    return ext_results
 
 
 # ══════════════════════════════════════════════════════════════════════════════

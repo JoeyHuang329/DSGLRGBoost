@@ -786,6 +786,10 @@ def run_c1(config_path: str = 'configs/dgraph_fin.yaml') -> Dict:
     # ── §8  評估 ──────────────────────────────────────────────────────────────
     results = evaluate_c1(config, bst, X_val_aug, y_val, X_test_aug, y_test)
 
+    from utils.evaluate_integrated import evaluate_c1_extended
+    # 取代原本的 evaluate_c1(config, bst, X_val_aug, y_val, X_test_aug, y_test)
+    results = evaluate_c1_extended(config, bst, X_val_aug, y_val, X_test_aug, y_test)
+
     return results
 
 

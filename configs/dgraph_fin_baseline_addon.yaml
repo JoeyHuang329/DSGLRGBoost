@@ -8,7 +8,7 @@
 baseline_xgboost:
   # 樹結構
   max_depth:            6       # 比主模型（4）稍深，給予純表格模型充足的表達力
-  learning_rate:        0.05    # 保守學習率，配合 early stopping
+  learning_rate:        0.02    # 保守學習率，配合 early stopping
   subsample:            0.8     # 行採樣：每棵樹隨機使用 80% 訓練樣本
   colsample_bytree:     0.8     # 列採樣：每棵樹隨機使用 80% 特徵（共 17 維）
   min_child_weight:     5       # 最小葉節點樣本數，防止對稀少詐騙節點過擬合

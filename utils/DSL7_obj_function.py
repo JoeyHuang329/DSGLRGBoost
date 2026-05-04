@@ -56,12 +56,19 @@ class SpMVTopologicalEngine:
                                         L_tilde: sp.csr_matrix, 
                                         d_bar: np.ndarray,
                                         lambda_t: float) -> Tuple[np.ndarray, np.ndarray]:
+        mu = 0.0134  # DGraph-Fin 的先驗詐騙比例
+        mu_logit = np.log(mu / (1 - mu))
+        f_centered = f_global_t_minus_1 - mu_logit  # 平移到先驗中心
+        # 後續所有計算用 f_centered 取代 f_global_t_minus_1
+        
         if lambda_t == 0.0:
-            g_topo_global = np.zeros_like(f_global_t_minus_1, dtype=np.float32)
+            # g_topo_global = np.zeros_like(f_global_t_minus_1, dtype=np.float32)
+            g_topo_global = np.zeros_like(f_centered, dtype=np.float32)
             h_topo_global = np.zeros_like(d_bar, dtype=np.float32)
             return g_topo_global, h_topo_global
 
-        g_topo_global = lambda_t * L_tilde.dot(f_global_t_minus_1)
+        # g_topo_global = lambda_t * L_tilde.dot(f_global_t_minus_1)
+        g_topo_global = lambda_t * L_tilde.dot(f_centered)
         # 梯度裁剪 (Gradient Clipping)：防止單一節點的極端推斥力導致梯度爆炸
         g_topo_global = np.clip(g_topo_global, -self.clip_val, self.clip_val)
 
