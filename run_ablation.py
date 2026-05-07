@@ -17,8 +17,8 @@ _PROJECT_ROOT = os.path.abspath(os.path.dirname(__file__))
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-# 重用 train_c2_v2 的所有資料管線函式
-from train_c2_v2 import (
+# 重用 train_v3 (原 train_c2_v2.py) 的所有資料管線函式
+from train_v3 import (
     load_config, apply_v2_overrides, load_raw_data,
     build_oot_splits, _print_split_summary, audit_pipeline_integrity,
     determine_phase_end_cutoff,

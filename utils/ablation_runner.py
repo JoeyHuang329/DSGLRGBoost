@@ -168,7 +168,7 @@ class LaplacianAblationRunner:
         lambda_override=0.0 → 全程 λ=0（pure focal）
         lambda_override=None → 沿用 C2v2Tuning.LAMBDA_WARMUP['base_lambda']
         """
-        from train_c2_v2 import train_c2_v2, C2v2Tuning
+        from train_v3 import train_c2_v2, C2v2Tuning
         from utils.metrics_extended import ExtendedMetricsEvaluator
 
         print("\n" + "█" * 78)
