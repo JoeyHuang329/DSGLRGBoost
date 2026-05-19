@@ -206,7 +206,30 @@ def _focal_loss_grad_hess(
     h = np.maximum(focal_w * p * (1.0 - p), 1e-6)
 
     return g.astype(np.float32), h.astype(np.float32)
-
+def _binary_ce_grad_hess(
+    preds: np.ndarray,
+    labels: np.ndarray,
+    pos_weight: float = 78.0,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    加權 Binary Cross-Entropy gradient/hessian。
+    跟 LightGBM 內建 binary + scale_pos_weight 等效，但走 fobj 介面。
+    
+    這是給 GBDT 用的「正確」損失函數——
+    所有樣本都有非零梯度，樹分裂時看得到完整訊號。
+    """
+    p = 1.0 / (1.0 + np.exp(-preds.astype(np.float64)))
+    p = np.clip(p, 1e-7, 1.0 - 1e-7)
+    y = labels.astype(np.float64)
+    
+    # 正樣本權重 = pos_weight, 負樣本權重 = 1
+    w = np.where(y == 1, pos_weight, 1.0)
+    
+    g = w * (p - y)                       # 加權梯度
+    h = w * p * (1.0 - p)                 # 加權 hessian
+    h = np.maximum(h, 1e-6)
+    
+    return g.astype(np.float32), h.astype(np.float32)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Section 3  LightGBM DSL 自定義目標函數
@@ -260,8 +283,8 @@ class DSLObjectiveLGB:
         t      = self._round
         self._round += 1
         
-        # 1) Focal Loss 基礎梯度
-        g_focal, h_focal = _focal_loss_grad_hess(preds, labels, self.focal_gamma)
+        # Stage 3.6: focal_loss 對樹模型有害，改用加權 binary CE
+        g_focal, h_focal = _binary_ce_grad_hess(preds, labels, pos_weight=78.0)
         
         # 2) 更新全圖快取（僅訓練節點部分）
         self._full_preds_cache[self.train_idx] = preds.astype(np.float32)
@@ -716,9 +739,16 @@ if __name__ == "__main__":
     print(f"  正邊(吸引): {int((engine.W_csr.data > 0).sum()):,} | "
           f"負邊(排斥): {int((engine.W_csr.data < 0).sum()):,}")
     # ── 4. 排程設定 ──────────────────────────────────────────────────────────
-    # λ 線性預熱：前 50 輪從 0 爬升至 0.3，避免初期拓樸梯度過強干擾基礎損失
-    lambda_schedule = lambda t: max(min(0.3 * t / 50, 0.3), 1e-4)
-    # EMA α 隨訓練進度動態拉高，收斂後加重當前拓樸結構話語權
+    # Stage 3.5: λ 量級校準
+    # 之前 0.3 太大壓死 focal loss，best_round 早停在第 8 輪
+    # 量級分析：focal_loss gradient ~1e-4，L̃*f ~2，所以 λ ≈ 5e-5 ~ 1e-4 才對等
+    LAMBDA_PEAK = 1e-3                    # 上限：0.3 → 1e-4（縮 3000 倍）
+    LAMBDA_WARMUP = 100                   # 預熱：50 → 100（給梯度多點時間穩定）
+    lambda_schedule = lambda t: max(
+        min(LAMBDA_PEAK * t / LAMBDA_WARMUP, LAMBDA_PEAK),
+        1e-6,                             # 下限：1e-4 → 1e-7（第 0 輪不能是 0）
+    )
+    # EMA α 不動（之前的設定沒問題）
     ema_alpha_schedule = lambda t: min(0.3 + 0.012 * t, 0.9)
     print(f"  詐騙率 Train: {y_train.mean()*100:.3f}%")
     print(f"  詐騙率 Val:   {y_val.mean()*100:.3f}%")
