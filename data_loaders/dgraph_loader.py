@@ -175,7 +175,11 @@ class DGraphFinLoader(BaseTemporalGraphLoader):
 
     def get_labels(self) -> pd.Series:
         return self._raw_nodes['label']
-    
+    def get_edges(self):
+        edge_rows    = self._raw_edges['source'].values.astype(np.int32)
+        edge_cols    = self._raw_edges['target'].values.astype(np.int32)
+        edge_weights = np.ones(len(edge_rows), dtype=np.float32)  # 全 +1.0 baseline
+        return edge_rows, edge_cols, edge_weights
     def track_temporal_distribution(self):
         """
         [階段 2.1 實作] 追蹤標籤隨時間的動態分佈，偵測爆發性攻擊週期。
