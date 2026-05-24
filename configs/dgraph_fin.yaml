@@ -11,6 +11,33 @@ temporal_splits:
   val_end: 511
   test_end: 821
 
+# ════════════════════════════════════════════════════════════════════
+# 切分策略（train_random_split.py 使用）
+#   mode = "random"        → 原論文隨機 70/15/15 固定切分（讀 npz 內建 mask）
+#   mode = "temporal_oot"  → 沿用 train_v3.py 的時序硬切分（既有行為，不受本區塊影響）
+# ════════════════════════════════════════════════════════════════════
+split_strategy:
+  mode: "random"
+  random_split:
+    use_official_masks: true          # True → 直接讀 dgraphfin.npz 的 train/valid/test_mask
+    mask_keys:                         # npz 內 mask 的鍵名（依你的勘探輸出）
+      train: "train_mask"
+      valid: "valid_mask"
+      test:  "test_mask"
+
+    # ── 背景節點開關（本次需求核心）──────────────────────────────────
+    #   DGraph-Fin 標籤：0=正常、1=詐騙（target / ground-truth）；2,3=背景節點
+    #   True  → 物理移除背景節點（剔除所有觸及背景節點的邊），重現論文 §5.3
+    #   False → 保留背景節點做切分與訓練（論文證實此時 AUC 較高）
+    remove_background_nodes: true
+    background_label_values: [2, 3]
+
+    # ── 後備：use_official_masks=false 時改用分層隨機切分 ────────────────
+    fallback_regenerate:
+      ratios: [0.70, 0.15, 0.15]
+      stratified: true
+      seed: 42
+
 graph_construction:
   keep_unlabeled_edges: true 
   enforce_strict_snapshot: true
@@ -117,7 +144,7 @@ laplacian_generation:
   # 新增 6.6 SpMV 終極優化設定
   spmv_optimization:
     enable_clipping: true
-    clip_bounds: [-1.0, 1.0]  # 物理張力邊界，確保非對角線推拉力不超過自體能量
+    clip_bounds: [-1.0, 1.0]  # 物理張力邊界（train_random_split 會套用 #3 修復放寬至 [-3,3]）
     eliminate_zeros: true     # 剔除結構零值
     sort_indices: true        # 強制記憶體連續性排序，防 Cache Miss
   normalization: "symmetric"
@@ -137,7 +164,7 @@ objective_function:
   lagged_caching:
     enable: true
     # initial_logit: 0.0  # 未知節點的預設 Logit，0.0 對應機率 0.5
-    prior_fraud_ratio: 0.0134  # 替換原有的 initial_logit: 0.0
+    prior_fraud_ratio: 0.0134  # 隨機切分時，train_random_split 會依「實際 train 詐騙率」覆寫此值
     use_ema: true
     ema_alpha_init: 0.10      # 前期 alpha 極小，高度依賴歷史快取 (保守漸進)
     ema_alpha_final: 0.85    # 後期 alpha 放大，高度信任當前預測 (拓樸張力全開)
@@ -148,8 +175,177 @@ topological_gating:
   lambda_base: 0.1            # 基礎正則化強度
   warmup_strategy: "linear"   # 閘門開啟方式：直接開啟或線性增加
 
+# ════════════════════════════════════════════════════════════════════
+# 拓樸正則化排程（train_random_split.py 專用；取代 train_v3 C2v2Tuning 硬編碼）
+# ════════════════════════════════════════════════════════════════════
+#  問題背景：train_v3 的排程 (cold=30, ramp=30, full@60) 是為 PIT regime
+#  (best_round≈203) 調的。但 random/transductive 全圖 regime 下，模型在
+#  ~13-24 epoch 即收斂（全圖圖特徵極強），落在 λ=0 冷區 → 正則化從未參與
+#  選模。故縮短冷區，使 λ 於收斂窗內生效，讓實驗「誠實可解讀」。
+topological_regularization:
+  # ── 單次執行用的 λ 排程 ──────────────────────────────────────────
+  lambda_schedule:
+    cold_rounds: 5      # 讓 EMA 快取先填充數輪（避免 病灶#2 冷啟動崩潰）
+    ramp_rounds: 10     # λ 於 epoch 5→15 線性升至 base_lambda
+    base_lambda: 0.01   # 全圖較 PIT 快照稠密，0.05 過強 → 調降；建議用 sweep 定案
+  num_boost_round: 600
+  early_stopping_rounds: 80
+
+  # ── λ 掃描：找出 transductive regime 下是否有任何 λ 帶來增益 ──────
+  #   values 內含 0.0（= XGBoost + graph features 對照組）。
+  #   開啟後會逐一訓練、列出 λ-response 表，並以 best-λ 模型評估 test。
+  lambda_sweep:
+    enable: true
+    values: [0.0, 0.005, 0.01, 0.02, 0.05]
+    cold_rounds: 5
+    ramp_rounds: 5            # 掃描時 λ 更快全開（epoch 10），加速收斂判讀
+    early_stopping_rounds: 60 # 掃描時可縮短以加速
+
+  # ── 選用：拉長收斂窗，給 λ 更多作用空間（預設關閉，避免破壞與基準的可比性）──
+  #   全圖圖特徵極強使模型 ~15 epoch 收斂；調降 lr 可拉長軌跡讓 λ 共同塑形。
+  learning_rate_override: null   # 例如填 0.005；null = 沿用 model.learning_rate
+
 evaluation: # c1, c2 而已
   top_k_ratios: [0.01, 0.05]
   bootstrap_n: 1000
   ci_alpha: 0.05
   seed: 42
+
+# ════════════════════════════════════════════════════════════════════
+# CARE-GNN baseline 設定（train_care_gnn.py 專用）
+# ────────────────────────────────────────────────────────────────────
+#  CARE-GNN（Dou et al., CIKM 2020）與本研究主方法 DSGLRGBoost 處理同一個
+#  「詐騙者偽裝 / 異質性」問題，但機制相反：CARE 以 label-aware 相似度「過濾」
+#  不相似鄰居（top-p + RL）；DSGLRGBoost 以 cosine 符號邊「保留但反號」不相似
+#  鄰居（signed Laplacian）。故 CARE-GNN 是檢驗本方法的最關鍵 GNN baseline，
+#  其結果可直接併入論文 baseline 表格（與 GCN/GraphSAGE 同表、同評估協議）。
+#
+#  解析順序：CLI 明示 > 本區塊 > 程式內建預設（缺本區塊亦可正常執行）。
+#  超參數沿用原論文 §4.1.4：emb=64、λ1=2、λ2(L2)=1e-3、step_size(τ)=0.02、
+#  batch=1024、lr=0.01、under_sample=1:1、單層、30 epochs。
+#
+#  執行範例：
+#    python train_care_gnn.py --model care --inter GNN --setting pit_inductive
+#    python train_care_gnn.py --model care --inter GNN --setting transductive  # 洩漏對照
+#    python train_care_gnn.py --model sage --setting pit_inductive             # 倉庫所附 SAGE
+# ════════════════════════════════════════════════════════════════════
+care_gnn:
+  # ── 模型 / 訊息傳遞 regime ──────────────────────────────────────────
+  model: "care"               # care | sage（sage = CARE 倉庫所附之 GraphSAGE baseline）
+  inter: "GNN"                # inter-relation 聚合器：GNN | Att | Weight | Mean
+                              #   單關係 (R=1, DGraph 同質圖) 下四者近乎等價；GNN 為論文預設
+  setting: "pit_inductive"    # pit_inductive（零穿越，與主方法對齊）| transductive（洩漏對照）
+  undirected: true            # 對稱化鄰接（對齊原論文無向圖假設與 GCN/SAGE baseline）
+
+  # ── 核心超參數（原論文 §4.1.4）────────────────────────────────────
+  emb_size: 64                # 節點嵌入維度
+  lambda_1: 2.0               # Simi loss 權重（Eq.11；論文指出加倍最佳）
+  lambda_2: 1.0e-3            # L2 weight decay（Eq.11 之 λ2，經 Adam(weight_decay) 實現）
+  step_size: 0.02             # RL 動作步長 τ（門檻每 epoch ±τ）
+  batch_size: 1024            # mini-batch 大小（Yelp 用 1024）
+  under_sample: 1.0           # 每 epoch 負樣本 under-sample 比例（正:負 = 1:scale）
+  num_epochs: 30              # 訓練輪數
+  lr: 0.01                    # Adam 學習率
+  num_sample: 5               # GraphSAGE-simple 之鄰居取樣數（model=sage 時生效）
+
+  # ── 損失 / 早停 / RL 終止 ──────────────────────────────────────────
+  loss: "ce"                  # ce（預設，CARE 靠 under-sampling 平衡）| weighted_ce | focal
+  monitor: "auc"              # 早停監看指標：auc | ap（論文以 ROC-AUC + Recall 為主）
+  patience: 8                 # 早停容忍輪數
+  rl_terminal: false          # false=複現公開倉庫行為（RL 全程運行；# TODO 未實作 Eq.7）
+                              # true =啟用論文 Eq.(7) 終止判定（近十輪獎勵和 ≤2 即凍結門檻）
+
+# ════════════════════════════════════════════════════════════════════
+# PC-GNN baseline 設定（train_pc_gnn.py 專用）
+# ────────────────────────────────────────────────────────────────────
+#  PC-GNN（Liu et al., "Pick and Choose", WWW 2021；程式改自 CARE-GNN）同樣以
+#  label-aware 相似度處理偽裝，但把重心放在「類別不平衡」上，提出兩機制：
+#    * Pick  ：label-balanced 節點取樣，P(v) ∝ ‖Â(:,v)‖² / LF(C(v))（Eq.1；連通度 / 類別頻率），
+#              過取樣少數（詐騙）與高連通度節點。（公開倉庫以 raw degree 簡化 ‖Â(:,v)‖²；
+#              本實作預設用論文式，可經 pick_connectivity 切換。）
+#    * Choose：訓練時對正樣本中心，於 top-p 過濾後再自全域少數類池過取樣 ρ·num_sample
+#              個最相似節點補入鄰居集。
+#  與 DSGLRGBoost 的對比軸線：PC-GNN 以「重取樣」對抗不平衡 + top-p 過濾對抗偽裝；
+#  DSGLRGBoost 以 signed Laplacian 對抗偽裝 + Focal/權重對抗不平衡 → 清楚分離兩條路線。
+#  PC-GNN 移除了 CARE-GNN 的 RL 模組，過濾門檻固定為 0.5。
+#
+#  解析順序：CLI 明示 > 本區塊 > 程式內建預設（缺本區塊亦可正常執行）。
+#  超參數沿用原論文 / 官方 yelpchi 設定：emb=64、λ1=2、λ2(L2)=1e-3、batch=1024、
+#  lr=0.01、ρ=0.5、單層、51 epochs。
+#
+#  執行範例：
+#    python train_pc_gnn.py --setting pit_inductive
+#    python train_pc_gnn.py --setting transductive          # 洩漏對照
+#    python train_pc_gnn.py --rho 0.5 --lambda_1 2 --loss focal
+# ════════════════════════════════════════════════════════════════════
+pc_gnn:
+  # ── 訊息傳遞 regime ────────────────────────────────────────────────
+  setting: "pit_inductive"    # pit_inductive（零穿越，與主方法對齊）| transductive（洩漏對照）
+  undirected: true            # 對稱化鄰接（對齊原論文無向圖假設與其餘 baseline）
+
+  # ── 核心超參數（原論文 / 官方 yelpchi yml）────────────────────────
+  emb_size: 64                # 節點嵌入維度
+  rho: 0.5                    # Choose 之少數類鄰居過取樣比例（每正樣本補 ρ·num_sample 個）
+  pick_connectivity: "paper"  # Pick 連通度項（Eq.1）：
+                              #   paper = ‖Â(:,v)‖²（對稱正規化鄰接欄之 L2 範數平方，論文式）
+                              #   repo  = raw degree（公開倉庫簡化實作；排序與論文不同，供對照）
+  lambda_1: 2.0               # Simi loss 權重（Eq.11）
+  lambda_2: 1.0e-3            # L2 weight decay（經 Adam(weight_decay) 實現）
+  batch_size: 1024            # mini-batch 大小（yelpchi 用 1024，amazon 用 256）
+  num_epochs: 51              # 訓練輪數（官方預設 51）
+  lr: 0.01                    # Adam 學習率（yelpchi 0.01，amazon 0.005）
+
+  # ── 損失 / 早停 ────────────────────────────────────────────────────
+  loss: "ce"                  # ce（預設，PC-GNN 靠 Pick/Choose 重取樣平衡）| weighted_ce | focal
+  monitor: "auc"              # 早停監看指標：auc | ap（論文以 AUC + Recall/G-Mean 為主）
+  patience: 8                 # 早停容忍輪數
+
+# ════════════════════════════════════════════════════════════════════
+# TGAT baseline 設定（train_tgat.py 專用）
+# ────────────────────────────────────────────────────────────────────
+#  TGAT（Xu et al., ICLR 2020）是本套件中最契合「時序 OOT/PIT」哲學的 baseline：
+#  不同於 CARE/PC-GNN（靜態同質圖 + 事後 PIT 快照），TGAT 為**原生連續時間**時序 GNN——
+#  聚合鄰居時僅取「互動時間嚴格早於查詢時刻」者（PIT 內建於模型），並以 functional time
+#  encoding（Bochner 定理，Φ(t)=cos(tω+φ)）顯式建模時間。
+#  與 DSGLRGBoost 的對比軸線：TGAT 以「連續時間自注意力」捕捉時間-拓撲交互；DSGLRGBoost
+#  以 signed-graph Laplacian + XGBoost 處理偽裝與不平衡 → 區分「時間建模 vs 符號邊建模」。
+#
+#  任務框架（train_mode）：
+#    node_e2e（預設）：端到端監督節點分類（TGAT 編碼器 + MLP head 一起以詐騙標籤訓練）；
+#                      與 CARE/PC-GNN 同為監督式 → 最適合同表比較。
+#    linkpred         ：論文式二階段（連結預測自監督預訓練 → 凍結編碼器 → 只訓 MLP 探針）。
+#  PIT：分類節點以 cut_time = phase 邊界查詢；pit_inductive 零穿越 / transductive 全程 test_end。
+#  特徵：z-score 標準化（僅 train 估計），節點 ID +1 偏移（0=padding）；DGraph 無邊特徵 → 零向量。
+#
+#  解析順序：CLI 明示 > 本區塊 > 程式內建預設（缺本區塊亦可正常執行）。
+#  超參數沿用原論文（節點分類）：layers=2、heads=2、K=20、lr=1e-4、drop=0.1、attn/prod/time。
+#
+#  執行範例：
+#    python train_tgat.py --setting pit_inductive
+#    python train_tgat.py --setting transductive               # 洩漏對照
+#    python train_tgat.py --train-mode linkpred                # 論文式二階段
+#    python train_tgat.py --agg-method mean --use-time empty    # 消融：去注意力 / 去時間編碼
+# ════════════════════════════════════════════════════════════════════
+tgat:
+  # ── 訊息傳遞 regime / 任務框架 ──────────────────────────────────────
+  setting: "pit_inductive"    # pit_inductive（零穿越，與主方法對齊）| transductive（洩漏對照）
+  train_mode: "node_e2e"      # node_e2e（端到端監督，預設）| linkpred（論文式預訓練+探針）
+  undirected: true            # 無向時序圖（鄰居雙向插入；對齊原論文）
+
+  # ── 模型架構（原論文節點分類設定）────────────────────────────────
+  num_layers: 2               # TGAT 層數 = 聚合 hop 數（論文 1~2 層即足夠）
+  n_head: 2                   # 注意力頭數
+  num_neighbors: 20           # 每 hop 取樣之時序鄰居數 K（取最近 K 個）
+  agg_method: "attn"          # attn（時序自注意力，預設）| lstm | mean
+  attn_mode: "prod"           # prod（scaled dot-product）| map（mapping-based）
+  use_time: "time"            # time（functional time encoding）| pos | empty（消融）
+  uniform: false              # false=取最近 K 個鄰居 | true=均勻取樣
+  drop_out: 0.1               # dropout
+
+  # ── 最佳化 / 早停 ──────────────────────────────────────────────────
+  batch_size: 256             # mini-batch 大小
+  num_epochs: 50              # 訓練輪數
+  lr: 1.0e-4                  # Adam 學習率（原論文 wikipedia/reddit 用 1e-4）
+  monitor: "ap"              # 早停監看指標：ap（AUCPR，對不平衡較敏感）| auc
+  patience: 5                 # 早停容忍輪數
+  pretrain_epochs: 10         # linkpred 模式之自監督預訓練輪數

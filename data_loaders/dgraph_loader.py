@@ -17,6 +17,8 @@ class DGraphFinLoader(BaseTemporalGraphLoader):
         self.raw_data_path = self.config.get('raw_data_path', 'data/raw/dgraphfin.npz')
         self._raw_nodes = pd.DataFrame()
         self._raw_edges = pd.DataFrame()
+        self.output_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'report'))
+        os.makedirs(self.output_dir, exist_ok=True)
 
     def _reduce_mem_usage(self, df: pd.DataFrame, name: str = "DataFrame") -> pd.DataFrame:
         """記憶體強制降階函數"""
@@ -242,7 +244,11 @@ class DGraphFinLoader(BaseTemporalGraphLoader):
 
         plt.title('Temporal Label Distribution & Bursty Attack Detection (DGraph-Fin)')
         plt.grid(True, alpha=0.2)
-        plt.show()
+        output_path = os.path.join(self.output_dir, 'temporal_label_distribution.png')
+        plt.tight_layout()
+        plt.savefig(output_path, dpi=300, bbox_inches='tight')
+        plt.close()
+        print(f"  # 時序標籤分佈圖已儲存至: {output_path}")
 
         # 4. 產出事實洞察
         bursty_periods = temporal_stats[temporal_stats['fraud_ratio'] > avg_ratio * 2]

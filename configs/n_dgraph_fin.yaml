@@ -1,0 +1,212 @@
+# configs/dgraph_fin.yaml
+dataset:
+  name: "DGraph-Fin"
+  raw_data_path: "data/raw/dgraphfin.npz"
+  is_directed: true
+  total_nodes: 3700550
+
+temporal_splits:
+  warmup_end: 51
+  train_end: 395
+  val_end: 511
+  test_end: 821
+
+# ════════════════════════════════════════════════════════════════════
+# 切分策略（train_random_split.py 使用）
+#   mode = "random"        → 原論文隨機 70/15/15 固定切分（讀 npz 內建 mask）
+#   mode = "temporal_oot"  → 沿用 train_v3.py 的時序硬切分（既有行為，不受本區塊影響）
+# ════════════════════════════════════════════════════════════════════
+split_strategy:
+  mode: "random"
+  random_split:
+    use_official_masks: true          # True → 直接讀 dgraphfin.npz 的 train/valid/test_mask
+    mask_keys:                         # npz 內 mask 的鍵名（依你的勘探輸出）
+      train: "train_mask"
+      valid: "valid_mask"
+      test:  "test_mask"
+
+    # ── 背景節點開關（本次需求核心）──────────────────────────────────
+    #   DGraph-Fin 標籤：0=正常、1=詐騙（target / ground-truth）；2,3=背景節點
+    #   True  → 物理移除背景節點（剔除所有觸及背景節點的邊），重現論文 §5.3
+    #   False → 保留背景節點做切分與訓練（論文證實此時 AUC 較高）
+    remove_background_nodes: true
+    background_label_values: [2, 3]
+
+    # ── 後備：use_official_masks=false 時改用分層隨機切分 ────────────────
+    fallback_regenerate:
+      ratios: [0.70, 0.15, 0.15]
+      stratified: true
+      seed: 42
+
+graph_construction:
+  keep_unlabeled_edges: true 
+  enforce_strict_snapshot: true
+
+feature_engineering:
+  add_historical_degrees: true
+  degree_types: ['in', 'out', 'total']
+
+# 新增：防護網與稽核設定
+audit_pipeline:
+  enable_strict_leakage_audit: true
+  halt_on_failure: true # 發生穿越時是否強制中斷程式 (Exception)
+
+model:
+  name: "DS-GBDT"
+  learning_rate: 0.02 # current_best: 0.02 for train_c3.py (c2_v2) (0503, 0504) 
+  max_depth: 6           # 批次視窗訓練後樣本數充足，可用更深的樹捕捉高階交互作用
+  min_child_weight: 5    # 防止稀疏詐騙樣本在葉節點產生不穩定分裂
+  subsample: 0.8         # 行抽樣，防過擬合並加速訓練
+  colsample_bytree: 0.8  # 列抽樣，增加特徵多樣性
+  reg_alpha: 0.1         # L1 正則化，與純 XGBoost 基準對齊
+
+# 批次視窗訓練策略 (v3 新增)
+training:
+  batch_window_size: 20           # 每個訓練視窗跨越的時間步數（344步 / 20 ≈ 17個視窗）
+  num_boost_round_per_window: 20  # 每個視窗訓練的樹數，預期總樹數 ≈ 340
+  num_final_boost_rounds: 100     # Phase 10.3 全集收斂階段的額外樹數
+  # 調參建議：
+  #   - batch_window_size 越大 → 每批樣本越多，每棵樹學習越充分，但圖快照時效性降低
+  #   - num_boost_round_per_window 越多 → 對當前視窗過擬合風險增加，學習率應相應降低
+  #   - num_final_boost_rounds 提供全集收斂機會，是與基準「全集訓練」對齊的關鍵
+
+# 底層矩陣與記憶體佈局設定
+matrix_construction:
+  format: "coo"
+  default_edge_weight: 1.0  # 初始權重 (後續將透過異質性分析轉為 Signed 權重)
+  dtype_index: "int32"      # 節點 ID 範圍在 400 萬內，int32 綽綽有餘
+  dtype_weight: "float32"   # 節點權重不需要 float64，節省一半記憶體
+  slicing_engine: "searchsorted_view"
+  spmv_format: "csr"
+
+# 動態正則化閘門設定
+regularization_gating:
+  enable_adaptive_lambda: true
+  base_lambda: 0.1
+  # 預熱閾值設定：當網路邊數小於此值時，視為雜訊期，關閉正則化
+  burn_in_min_edges: 10000   # 降低閾值（原 500000），讓拓樸梯度從早期視窗開始作用
+
+# 動態度數追蹤與正規化設定
+degree_normalization:
+  # epsilon: 1e-8             # 極小值防護，防止除以零
+  norm_type: "symmetric"    # 對稱正規化 D^{-1/2} A D^{-1/2}
+  use_pseudoinverse: true  # 修正：捨棄 epsilon，改用偽反矩陣防護
+  degree_floor: 1.0    
+
+# 非同步快照管線設定
+inference_pipeline:
+  strict_pit_mode: true
+  time_window_step: 1
+  prefetch_batches: true
+
+sign_initialization:
+  enable_cosine_similarity: true
+  epsilon: 1e-8             # 防止分母為零的極小值
+  clip_bounds: [-1.0, 1.0]  # 權重截斷範圍，確保數值穩定性
+
+# 註解掉的是舊版的設定
+domain_rules:
+  enable_homophilic_overwrite: true
+  overwrite_weight: 1.0
+  # 在 DGraph-Fin 匿名的 17 維特徵中，我們假設索引 [0, 1, 2] 為設備/IP/共犯帳戶特徵
+  critical_feature_indices: [0, 1, 2]
+  # 浮點數比對容差 (避免 float32 精度問題導致比對失敗)
+  match_tolerance: 1e-5
+  # --- 5.5 多維度異質偽裝強制覆寫設定 ---
+  enable_heterophilic_overwrite: true
+  hetero_overwrite_weight: -1.0
+  # 填入 5.4 階段找出的 Top 3 特徵
+  hetero_anomaly_features: [6, 8, 2]
+  # 填入您 Grid Search 找出的黃金甜蜜點
+  hetero_src_high_threshold: 5.7
+  hetero_dst_low_threshold: -0.8
+
+divergence_profiling:
+  enable_auto_profiling: true
+  top_k_features: 3         # 我們要自動萃取最具鑑別度的前 3 個特徵
+  metric: "mean_difference" # 使用類別均值絕對差作為評估標準
+
+temperature_scaling:
+  enable_scaling: true
+  tau: 1.0  # 溫度係數：<1.0 會使分佈向兩極銳化，>1.0 會平滑柔和化
+
+# 全域符號圖體檢設定
+global_audit:
+  enable_audit: true
+  # 判定為「專家干預」的絕對值容差
+  expert_tolerance: 1e-6
+
+# 拉普拉斯矩陣生成與校驗設定
+laplacian_generation:
+  enable_strict_validation: true
+  weight_bounds: [-1.0, 1.0] # 符號圖權重的絕對物理邊界
+  epsilon: 1e-8              # 用於後續孤立節點防溢位的極小值
+  # 新增 6.6 SpMV 終極優化設定
+  spmv_optimization:
+    enable_clipping: true
+    clip_bounds: [-1.0, 1.0]  # 物理張力邊界（train_random_split 會套用 #3 修復放寬至 [-3,3]）
+    eliminate_zeros: true     # 剔除結構零值
+    sort_indices: true        # 強制記憶體連續性排序，防 Cache Miss
+  normalization: "symmetric"
+  self_loop_weight: 1.0
+
+# 目標函數與梯度優化設定
+objective_function:
+  # Focal Loss 基礎設定
+  focal_loss:
+    gamma: 2.0      # 聚焦參數：值越大，對簡單樣本的梯度抑制越強
+    alpha: 0.75     # 類別權重：因為詐騙 (1) 極少，我們賦予 0.75 的高權重，正常 (0) 為 0.25
+    epsilon: 1e-6   # 防止 log(0) 與數值溢位的安全下界
+  laplacian_regularization:
+    # 絕對凸性防護的下限值，確保 XGBoost 牛頓法不崩潰
+    hessian_convexity_epsilon: 1e-5
+  gradient_clip: 5.0 # 全局梯度截斷防護，防止拓樸力場過大導致樹模型分裂崩潰
+  lagged_caching:
+    enable: true
+    # initial_logit: 0.0  # 未知節點的預設 Logit，0.0 對應機率 0.5
+    prior_fraud_ratio: 0.0134  # 隨機切分時，train_random_split 會依「實際 train 詐騙率」覆寫此值
+    use_ema: true
+    ema_alpha_init: 0.10      # 前期 alpha 極小，高度依賴歷史快取 (保守漸進)
+    ema_alpha_final: 0.85    # 後期 alpha 放大，高度信任當前預測 (拓樸張力全開)
+    ema_warmup_rounds: 20    # 動態排程的過渡期 (前 20 棵樹)，EMA 預熱的迭代輪數
+
+topological_gating:
+  min_nnz_threshold: 5000     # 最少需要 5000 條邊，拓樸梯度才准許介入
+  lambda_base: 0.1            # 基礎正則化強度
+  warmup_strategy: "linear"   # 閘門開啟方式：直接開啟或線性增加
+
+# ════════════════════════════════════════════════════════════════════
+# 拓樸正則化排程（train_random_split.py 專用；取代 train_v3 C2v2Tuning 硬編碼）
+# ════════════════════════════════════════════════════════════════════
+#  問題背景：train_v3 的排程 (cold=30, ramp=30, full@60) 是為 PIT regime
+#  (best_round≈203) 調的。但 random/transductive 全圖 regime 下，模型在
+#  ~13-24 epoch 即收斂（全圖圖特徵極強），落在 λ=0 冷區 → 正則化從未參與
+#  選模。故縮短冷區，使 λ 於收斂窗內生效，讓實驗「誠實可解讀」。
+topological_regularization:
+  # ── 單次執行用的 λ 排程 ──────────────────────────────────────────
+  lambda_schedule:
+    cold_rounds: 5      # 讓 EMA 快取先填充數輪（避免 病灶#2 冷啟動崩潰）
+    ramp_rounds: 10     # λ 於 epoch 5→15 線性升至 base_lambda
+    base_lambda: 0.01   # 全圖較 PIT 快照稠密，0.05 過強 → 調降；建議用 sweep 定案
+  num_boost_round: 600
+  early_stopping_rounds: 80
+
+  # ── λ 掃描：找出 transductive regime 下是否有任何 λ 帶來增益 ──────
+  #   values 內含 0.0（= XGBoost + graph features 對照組）。
+  #   開啟後會逐一訓練、列出 λ-response 表，並以 best-λ 模型評估 test。
+  lambda_sweep:
+    enable: true
+    values: [0.0, 0.005, 0.01, 0.02, 0.05]
+    cold_rounds: 5
+    ramp_rounds: 5            # 掃描時 λ 更快全開（epoch 10），加速收斂判讀
+    early_stopping_rounds: 60 # 掃描時可縮短以加速
+
+  # ── 選用：拉長收斂窗，給 λ 更多作用空間（預設關閉，避免破壞與基準的可比性）──
+  #   全圖圖特徵極強使模型 ~15 epoch 收斂；調降 lr 可拉長軌跡讓 λ 共同塑形。
+  learning_rate_override: null   # 例如填 0.005；null = 沿用 model.learning_rate
+
+evaluation: # c1, c2 而已
+  top_k_ratios: [0.01, 0.05]
+  bootstrap_n: 1000
+  ci_alpha: 0.05
+  seed: 42

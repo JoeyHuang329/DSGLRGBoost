@@ -1,4 +1,7 @@
 # eda_analyzer.py
+import os
+import matplotlib
+matplotlib.use('Agg') # 強制使用非互動式後端
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
@@ -15,6 +18,9 @@ class DGraphEDAAnalyzer:
         # 取得特徵矩陣與標籤
         self.X = self.loader.get_node_features()
         self.y = self.loader.get_labels()
+        # 確保報告資料夾存在
+        self.output_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), 'report'))
+        os.makedirs(self.output_dir, exist_ok=True)
         
     def plot_structural_zero_topography(self, sample_size: int = 5000):
         """
@@ -61,8 +67,10 @@ class DGraphEDAAnalyzer:
         plt.figtext(0.15, 0.85, f'Global Feature Sparsity (Zero-Inflation): {global_sparsity:.2%}', 
                     fontsize=12, color='red', weight='bold')
         
-        plt.tight_layout()
-        plt.show()
+        output_path = os.path.join(self.output_dir, 'structural_zero_topography.png')
+        plt.savefig(output_path, dpi=300, bbox_inches='tight')
+        plt.close() # 記得關閉畫布釋放記憶體
+        print(f"  # 結構性零值地形圖已儲存至: {output_path}")
     
     def profile_graph_topology_vectorized(self):
         """
@@ -137,7 +145,7 @@ class DGraphEDAAnalyzer:
             fraud_stars = (y_vals[labeled_stars] == 1).sum()
             star_fraud_ratio = fraud_stars / len(labeled_stars)
             
-            # 全域基準詐騙率 (來自 1.6 節的 1.27%)
+            # 全域基準詐騙率 (來自 1.6 節的 1.27%) <- 1.34%
             global_mask = (y_vals == 0) | (y_vals == 1)
             global_fraud_ratio = (y_vals[global_mask] == 1).sum() / global_mask.sum()
 
@@ -225,9 +233,11 @@ class DGraphEDAAnalyzer:
         plt.legend()
         plt.grid(axis='y', alpha=0.3)
         plt.tight_layout()
-        plt.show()
+        output_path = os.path.join(self.output_dir, 'heterophily_distribution.png')
+        plt.savefig(output_path, dpi=300, bbox_inches='tight')
+        plt.close() # 記得關閉畫布釋放記憶體
         
-        print("  # 異質性直方圖繪製完畢。這張圖將成為擊潰同質性假設的核心圖表。")
+        print(f"  # 異質性直方圖繪製完畢。輸出檔案: {output_path}")
 
     def simulate_oversmoothing_and_zerowash(self):
         """
@@ -328,8 +338,11 @@ class DGraphEDAAnalyzer:
 
         plt.suptitle("Micro-Simulation: Why Traditional GNNs Fail in Highly Heterophilic Fraud Networks", fontsize=16, weight='bold')
         plt.tight_layout()
-        plt.show()
+        output_path = os.path.join(self.output_dir, 'gnn_oversmoothing_pca.png')
+        plt.savefig(output_path, dpi=300, bbox_inches='tight')
+        plt.close() # 記得關閉畫布釋放記憶體
 
+        print(f"  # GNN 模擬圖已儲存至: {output_path}")
         t1 = time.perf_counter()
         print(f"  # 階段 2.5 執行完畢 | 總耗時: {(t1-t0):.2f} 秒")
 

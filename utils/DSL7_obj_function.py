@@ -62,13 +62,14 @@ class SpMVTopologicalEngine:
         # 後續所有計算用 f_centered 取代 f_global_t_minus_1
         
         if lambda_t == 0.0:
-            # g_topo_global = np.zeros_like(f_global_t_minus_1, dtype=np.float32)
-            g_topo_global = np.zeros_like(f_centered, dtype=np.float32)
+            # 保留 [1] 的兩行程式碼的化是被 \mu 平移過的；保留 [2] 的兩行程式碼的化是沒有被 \mu 平移過的。
+            # g_topo_global = np.zeros_like(f_global_t_minus_1, dtype=np.float32) # [2]
+            g_topo_global = np.zeros_like(f_centered, dtype=np.float32) # [1]
             h_topo_global = np.zeros_like(d_bar, dtype=np.float32)
             return g_topo_global, h_topo_global
 
-        # g_topo_global = lambda_t * L_tilde.dot(f_global_t_minus_1)
-        g_topo_global = lambda_t * L_tilde.dot(f_centered)
+        # g_topo_global = lambda_t * L_tilde.dot(f_global_t_minus_1) # [2]
+        g_topo_global = lambda_t * L_tilde.dot(f_centered) # [1]
         # 梯度裁剪 (Gradient Clipping)：防止單一節點的極端推斥力導致梯度爆炸
         g_topo_global = np.clip(g_topo_global, -self.clip_val, self.clip_val)
 
