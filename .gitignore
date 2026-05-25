@@ -13,9 +13,19 @@ venv/
 .ipynb_checkpoints/
 
 *.log
-outputs/
 runs/
 
-.vsocde/
+# outputs/ 不全部 ignore——CSV、圖、實驗紀錄都要進 git
+outputs/temp/
+outputs/scratch/
+outputs/*.pkl
+outputs/*.bin
+
+.vscode/
 .idea/
 .DS_Store
+Thumbs.db
+*.swp
+
+# Claude / IDE 設定
+.claude/
