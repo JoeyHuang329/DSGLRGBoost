@@ -197,6 +197,118 @@ class SparseSAGEConv(nn.Module):
         return self.lin_root(x) + self.lin_neigh(h_neigh)
 
 
+class SparseGATConv(nn.Module):
+    """
+    GAT 注意力層（Veličković et al., ICLR 2018），稀疏實作（對齊原碼 sp_attn_head）。
+
+    為何用「稀疏」而非原碼預設的 dense bias_mat
+    ──────────────────────────────────────────────
+    原碼 attn_head 以 dense bias_mat = -1e9·(1-mask) 在 logits 上加性遮罩，為 O(N²)；
+    DGraph-Fin 有 370 萬節點，dense N×N 不可行。故採原碼之 sp_attn_head 稀疏路徑：
+    僅在「既有邊」上計算注意力係數，並沿每列做 sparse-softmax，複雜度 O(E·F + N·F)。
+
+    機制（對齊論文 Eq.1~6）
+    ──────────────────────
+      * 共享線性變換 Wh（conv1d kernel=1 等價於對每節點獨立線性投影）。
+      * 注意力 e_ij = LeakyReLU(a_src·Wh_i + a_dst·Wh_j)（原碼以 f_1=conv1d(Wh,1)、
+        f_2=conv1d(Wh,1)，再 logits = f_1 + f_2^T 實現，與 a^T[Wh_i‖Wh_j] 等價分解）。
+      * 沿中心節點 i 之鄰域做 softmax 得 α_ij（稀疏 segment-softmax）。
+      * 輸出 h'_i = Σ_j α_ij Wh_j（多頭：concat 於隱藏層、average 於輸出層）。
+
+    傳入之 adj_struct 為「二值、含自環、coalesce」之稀疏鄰接（norm='none' + self_loops），
+    僅提供「在哪些 (i,j) 上計算注意力」之結構；注意力權重由本層即時學習（非預算）。
+    """
+
+    def __init__(self, in_dim: int, out_dim: int, n_heads: int = 1,
+                 concat: bool = True, attn_dropout: float = 0.6,
+                 in_dropout: float = 0.6, negative_slope: float = 0.2,
+                 residual: bool = False, bias: bool = True):
+        super().__init__()
+        self.in_dim = in_dim
+        self.out_dim = out_dim          # 每個 head 之輸出維度 F'
+        self.n_heads = n_heads
+        self.concat = concat            # True → 多頭 concat（隱藏層）；False → average（輸出層）
+        self.attn_dropout = attn_dropout
+        self.in_dropout = in_dropout
+        self.negative_slope = negative_slope
+        self.residual = residual
+
+        # 共享線性變換 W（每 head 獨立）：(H, in, out)
+        self.W = nn.Parameter(torch.empty(n_heads, in_dim, out_dim))
+        # 注意力向量 a 拆成 a_src / a_dst（對齊原碼 f_1 / f_2）：(H, out)
+        self.a_src = nn.Parameter(torch.empty(n_heads, out_dim))
+        self.a_dst = nn.Parameter(torch.empty(n_heads, out_dim))
+        self.bias = nn.Parameter(torch.zeros(n_heads * out_dim if concat else out_dim)) if bias else None
+
+        # 殘差投影（原碼 residual：維度不符時以 conv1d 投影）
+        out_total = n_heads * out_dim if concat else out_dim
+        if residual and in_dim != out_total:
+            self.res_lin = nn.Linear(in_dim, out_total, bias=False)
+        else:
+            self.res_lin = None
+        self.reset_parameters()
+
+    def reset_parameters(self):
+        for h in range(self.n_heads):
+            nn.init.xavier_uniform_(self.W[h])
+        nn.init.xavier_uniform_(self.a_src.view(self.n_heads, self.out_dim))
+        nn.init.xavier_uniform_(self.a_dst.view(self.n_heads, self.out_dim))
+        if self.bias is not None:
+            nn.init.zeros_(self.bias)
+        if self.res_lin is not None:
+            nn.init.xavier_uniform_(self.res_lin.weight)
+
+    @staticmethod
+    def _sparse_softmax(att_logits: torch.Tensor, row: torch.Tensor, num_nodes: int) -> torch.Tensor:
+        """沿中心節點 row 做 segment-softmax（數值穩定：減去各列最大值）。att_logits:(E,)。"""
+        # 各列最大值（for stability）
+        row_max = att_logits.new_full((num_nodes,), float("-inf"))
+        row_max = row_max.scatter_reduce(0, row, att_logits, reduce="amax", include_self=True)
+        att = (att_logits - row_max[row]).exp()
+        row_sum = att.new_zeros(num_nodes).index_add_(0, row, att)
+        return att / (row_sum[row] + 1e-16)
+
+    def forward(self, x: torch.Tensor, adj_struct: torch.Tensor) -> torch.Tensor:
+        N = x.size(0)
+        idx = adj_struct.indices()              # (2, E) 含自環之邊結構
+        row, col = idx[0], idx[1]               # 中心 i = row，鄰居 j = col（對 j 做 softmax 權重給 i）
+        E = row.size(0)
+
+        if self.training and self.in_dropout > 0:
+            x = F.dropout(x, p=self.in_dropout, training=True)
+
+        # Wh: (H, N, F')
+        Wh = torch.einsum("nf,hfo->hno", x, self.W)
+        # a_src·Wh_i, a_dst·Wh_j（對齊原碼 f_1 / f_2）：(H, N)
+        f_src = (Wh * self.a_src.unsqueeze(1)).sum(-1)     # (H, N)
+        f_dst = (Wh * self.a_dst.unsqueeze(1)).sum(-1)     # (H, N)
+        # e_ij = LeakyReLU(f_src_i + f_dst_j)，僅在既有邊上：(H, E)
+        e = F.leaky_relu(f_src[:, row] + f_dst[:, col], negative_slope=self.negative_slope)
+
+        outs = []
+        for h in range(self.n_heads):
+            alpha = self._sparse_softmax(e[h], row, N)      # (E,)
+            if self.training and self.attn_dropout > 0:
+                alpha = F.dropout(alpha, p=self.attn_dropout, training=True)
+            # 聚合：h'_i = Σ_j α_ij Wh_j
+            msg = Wh[h][col] * alpha.unsqueeze(-1)          # (E, F')
+            out_h = Wh.new_zeros(N, self.out_dim).index_add_(0, row, msg)
+            outs.append(out_h)
+
+        if self.concat:
+            out = torch.cat(outs, dim=-1)                   # (N, H·F')
+        else:
+            out = torch.stack(outs, dim=0).mean(dim=0)      # (N, F')（輸出層平均）
+
+        if self.bias is not None:
+            out = out + self.bias
+        if self.res_lin is not None:
+            out = out + self.res_lin(x)
+        elif self.residual:
+            out = out + x                                   # 維度相符時直接相加
+        return out
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # §C  模型（多層堆疊）
 # ══════════════════════════════════════════════════════════════════════════════
@@ -276,6 +388,79 @@ class GraphSAGE(_BaseGNN):
         return SparseSAGEConv(in_dim, out_dim)
 
 
+class GAT(nn.Module):
+    """
+    Graph Attention Network（Veličković et al., ICLR 2018），稀疏多頭實作。
+
+    與 _BaseGNN（GCN/SAGE）介面相容：forward(x, adj) 接收「當前 PIT 階段」之鄰接結構，
+    宣告 expects_norm='none'、expects_self_loops=True（GAT 在鄰域含自身：N_i 包含 i），
+    故沿用 train_gnn.py 既有 harness 與 build_phase_adjacency，無需改動資料模組或訓練腳本。
+
+    結構（對齊論文 §2.1 與官方架構）：
+      * 隱藏層：K 個注意力頭，各算 F' 維 → concat 成 K·F'，接 ELU。
+      * 輸出層：n_heads_out 個頭算 out_dim 維 → average（不 concat），輸出 logits。
+      * dropout：對輸入特徵與注意力係數皆套用（論文 Cora/Citeseer 設 p=0.6）。
+    預設超參對齊論文轉導式設定：hidden F'=8、K=8 heads、輸出 1 head、dropout=0.6、ELU。
+    """
+
+    expects_norm = "none"          # 僅需「結構」；注意力權重由層內即時學習
+    expects_self_loops = True      # 論文：N_i 含 i（masked attention 包含自環）
+
+    def __init__(
+        self,
+        in_dim: int,
+        hidden_dim: int = 8,        # 每頭 F'（論文 Cora 設 8）
+        out_dim: int = 2,
+        num_layers: int = 2,
+        n_heads: int = 8,           # 隱藏層頭數 K（論文 Cora 設 8）
+        n_heads_out: int = 1,       # 輸出層頭數（轉導式設 1，average）
+        dropout: float = 0.6,
+        attn_dropout: Optional[float] = None,
+        residual: bool = False,
+        negative_slope: float = 0.2,
+    ):
+        super().__init__()
+        assert num_layers >= 1
+        self.dropout = dropout
+        attn_dropout = dropout if attn_dropout is None else attn_dropout
+        self.convs = nn.ModuleList()
+
+        if num_layers == 1:
+            self.convs.append(SparseGATConv(
+                in_dim, out_dim, n_heads=n_heads_out, concat=False,
+                attn_dropout=attn_dropout, in_dropout=dropout,
+                negative_slope=negative_slope, residual=False))
+        else:
+            # 第 1 層
+            self.convs.append(SparseGATConv(
+                in_dim, hidden_dim, n_heads=n_heads, concat=True,
+                attn_dropout=attn_dropout, in_dropout=dropout,
+                negative_slope=negative_slope, residual=residual))
+            # 中間層（輸入維度 = 上層 K·F'）
+            for _ in range(num_layers - 2):
+                self.convs.append(SparseGATConv(
+                    hidden_dim * n_heads, hidden_dim, n_heads=n_heads, concat=True,
+                    attn_dropout=attn_dropout, in_dropout=dropout,
+                    negative_slope=negative_slope, residual=residual))
+            # 輸出層：average，不 concat
+            self.convs.append(SparseGATConv(
+                hidden_dim * n_heads, out_dim, n_heads=n_heads_out, concat=False,
+                attn_dropout=attn_dropout, in_dropout=dropout,
+                negative_slope=negative_slope, residual=False))
+
+    def reset_parameters(self):
+        for c in self.convs:
+            c.reset_parameters()
+
+    def forward(self, x: torch.Tensor, adj_struct: torch.Tensor) -> torch.Tensor:
+        """x:(N,F)；adj_struct:當前 PIT 階段之二值含自環稀疏鄰接結構。回傳 (N,out_dim) logits。"""
+        for i, conv in enumerate(self.convs):
+            x = conv(x, adj_struct)
+            if i < len(self.convs) - 1:
+                x = F.elu(x)                  # 論文用 ELU；dropout 已內建於下一層輸入端
+        return x
+
+
 # ══════════════════════════════════════════════════════════════════════════════
 # §D  工廠函式
 # ══════════════════════════════════════════════════════════════════════════════
@@ -284,15 +469,28 @@ _MODEL_REGISTRY = {
     "gcn": GCN,
     "graphsage": GraphSAGE,
     "sage": GraphSAGE,
+    "gat": GAT,
 }
 
 
-def build_model(name: str, in_dim: int, **kwargs) -> _BaseGNN:
-    """依名稱建立 GNN baseline。name ∈ {'gcn', 'graphsage'}。"""
+def build_model(name: str, in_dim: int, **kwargs) -> nn.Module:
+    """
+    依名稱建立 GNN baseline。name ∈ {'gcn', 'graphsage', 'gat'}。
+
+    為與 train_gnn.py 既有呼叫相容（其一律傳入 hidden_dim/out_dim/num_layers/dropout/
+    use_batchnorm/l2_normalize），本函式依各模型「實際接受的參數」過濾 kwargs：
+      * GCN / GraphSAGE：吃 use_batchnorm / l2_normalize（不吃注意力相關）。
+      * GAT：吃 n_heads / n_heads_out / attn_dropout / residual（不吃 batchnorm / l2norm）；
+        若呼叫端未顯式給注意力超參，則用論文預設。GAT 的 hidden_dim 語義為「每頭 F'」。
+    """
+    import inspect
     key = name.strip().lower()
     if key not in _MODEL_REGISTRY:
         raise ValueError(f"未知模型 '{name}'，可用：{sorted(set(_MODEL_REGISTRY))}")
-    return _MODEL_REGISTRY[key](in_dim=in_dim, **kwargs)
+    cls = _MODEL_REGISTRY[key]
+    sig = set(inspect.signature(cls.__init__).parameters) - {"self"}
+    filtered = {k: v for k, v in kwargs.items() if k in sig}
+    return cls(in_dim=in_dim, **filtered)
 
 
 # ══════════════════════════════════════════════════════════════════════════════

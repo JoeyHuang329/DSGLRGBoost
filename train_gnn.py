@@ -134,6 +134,10 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
         dropout=args.dropout,
         use_batchnorm=(not args.no_batchnorm),
         l2_normalize=args.l2norm,
+        n_heads=args.n_heads,
+        n_heads_out=args.n_heads_out,
+        attn_dropout=args.attn_dropout,
+        residual=args.residual,
     ).to(device)
     n_params = sum(p.numel() for p in model.parameters())
     print(f"\n[Model] {model.__class__.__name__} | 參數量: {n_params:,} | "
@@ -298,7 +302,7 @@ def _auto_config_path() -> str:
 def parse_args(argv=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="GNN baselines (GCN/GraphSAGE) under OOT/PIT protocol")
     p.add_argument("--config", default=_auto_config_path())
-    p.add_argument("--model", default="gcn", choices=["gcn", "graphsage", "sage"])
+    p.add_argument("--model", default="gcn", choices=["gcn", "graphsage", "sage", "gat"])
     p.add_argument("--setting", default="pit_inductive",
                    choices=["pit_inductive", "transductive"])
     # 架構
@@ -307,6 +311,14 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--dropout", type=float, default=0.5)
     p.add_argument("--no-batchnorm", action="store_true")
     p.add_argument("--l2norm", action="store_true", help="SAGE 論文的逐節點 L2 正規化")
+    # GAT 專屬（僅 --model gat 時生效；對 gcn/sage 會被 build_model 依簽章過濾忽略）
+    p.add_argument("--n-heads", dest="n_heads", type=int, default=8,
+                   help="GAT 隱藏層注意力頭數 K（論文 Cora=8）")
+    p.add_argument("--n-heads-out", dest="n_heads_out", type=int, default=1,
+                   help="GAT 輸出層頭數（轉導式=1 取平均）")
+    p.add_argument("--attn-dropout", dest="attn_dropout", type=float, default=None,
+                   help="GAT 注意力係數 dropout（預設沿用 --dropout）")
+    p.add_argument("--residual", action="store_true", help="GAT 殘差連接")
     # 圖結構
     p.add_argument("--directed", action="store_true", help="不對稱化（預設無向，對齊原論文）")
     p.add_argument("--no-binarize", action="store_true", help="保留多重邊計數權重")
