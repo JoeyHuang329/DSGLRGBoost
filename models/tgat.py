@@ -385,7 +385,8 @@ class MeanPool(nn.Module):
 class TGAN(nn.Module):
     def __init__(self, ngh_finder, n_feat: np.ndarray, e_feat: np.ndarray,
                  attn_mode="prod", use_time="time", agg_method="attn",
-                 num_layers=2, n_head=2, null_idx=0, drop_out=0.1, seq_len=None):
+                 num_layers=2, n_head=2, hidden_dim: Optional[int] = None,
+                 null_idx=0, drop_out=0.1, seq_len=None):
         super().__init__()
         self.num_layers = num_layers
         self.ngh_finder = ngh_finder
@@ -396,8 +397,12 @@ class TGAN(nn.Module):
         self.edge_raw_embed = nn.Embedding.from_pretrained(self.e_feat_th, padding_idx=0, freeze=True)
         self.node_raw_embed = nn.Embedding.from_pretrained(self.n_feat_th, padding_idx=0, freeze=True)
 
-        self.feat_dim = self.n_feat_th.shape[1]
+        self.input_dim = self.n_feat_th.shape[1]
+        self.feat_dim = self.input_dim if hidden_dim is None else int(hidden_dim)
         self.model_dim = self.feat_dim
+
+        self.node_proj = nn.Linear(self.input_dim, self.feat_dim)
+        self.edge_proj = nn.Linear(self.input_dim, self.feat_dim)
 
         if agg_method == "attn":
             self.attn_model_list = nn.ModuleList([
@@ -446,6 +451,7 @@ class TGAN(nn.Module):
         # 查詢節點自身：時間差 0
         src_node_t_embed = self.time_encoder(torch.zeros_like(cut_time_l_th))
         src_node_feat = self.node_raw_embed(src_node_batch_th)
+        src_node_feat = self.node_proj(src_node_feat)
 
         if curr_layers == 0:
             return src_node_feat
@@ -468,6 +474,7 @@ class TGAN(nn.Module):
 
         src_ngh_t_embed = self.time_encoder(src_ngh_t_batch_th)
         src_ngn_edge_feat = self.edge_raw_embed(src_ngh_eidx_batch_th)
+        src_ngn_edge_feat = self.edge_proj(src_ngn_edge_feat)
 
         mask = src_ngh_node_batch_th == 0                  # padding 槽 → 遮罩
         attn_m = self.attn_model_list[curr_layers - 1]
@@ -529,6 +536,7 @@ def build_tgat_model(
     edge_features: np.ndarray,          # (E+1, F) 已含 padding 列 0（DGraph 無邊特徵 → 全零）
     num_layers: int = 2,
     n_head: int = 2,
+    hidden_dim: Optional[int] = None,
     agg_method: str = "attn",
     attn_mode: str = "prod",
     use_time: str = "time",
@@ -539,6 +547,6 @@ def build_tgat_model(
 ) -> TGATNodeClassifier:
     tgan = TGAN(finder, node_features, edge_features, attn_mode=attn_mode, use_time=use_time,
                 agg_method=agg_method, num_layers=num_layers, n_head=n_head,
-                drop_out=drop_out, seq_len=seq_len)
+                hidden_dim=hidden_dim, drop_out=drop_out, seq_len=seq_len)
     model = TGATNodeClassifier(tgan, drop=drop_out, freeze_encoder=freeze_encoder)
     return model.to(device)

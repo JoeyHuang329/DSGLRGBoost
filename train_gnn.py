@@ -32,6 +32,8 @@
 #    python train_gnn.py --model gcn        --setting pit_inductive
 #    python train_gnn.py --model graphsage  --setting pit_inductive --loss focal
 #    python train_gnn.py --model gcn        --setting transductive   # 洩漏消融
+#    python train_gnn.py --model gat        --setting pit_inductive --n-heads 8 --hidden 64 # 69 GB GPU RAM
+
 # ════════════════════════════════════════════════════════════════════════════════
 
 from __future__ import annotations

@@ -100,7 +100,7 @@ def eval_nodes(model: TGATNodeClassifier, node_idx_1based: np.ndarray, cut_time:
 
 _DEFAULTS = dict(
     setting="pit_inductive", train_mode="node_e2e",
-    num_layers=2, n_head=2, num_neighbors=20, agg_method="attn",
+    num_layers=2, n_head=2, hidden_dim=32, num_neighbors=20, agg_method="attn",
     attn_mode="prod", use_time="time", drop_out=0.1,
     batch_size=256, num_epochs=50, lr=1e-4, loss="bce",
     monitor="ap", patience=5, undirected=True, uniform=False,
@@ -166,6 +166,7 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
     train_mode = resolve("train_mode", args.train_mode, yb)
     num_layers = int(resolve("num_layers", args.num_layers, yb))
     n_head = int(resolve("n_head", args.n_head, yb))
+    hidden_dim = int(resolve("hidden_dim", args.hidden_dim, yb))
     num_neighbors = int(resolve("num_neighbors", args.num_neighbors, yb))
     agg_method = resolve("agg_method", args.agg_method, yb)
     attn_mode = resolve("attn_mode", args.attn_mode, yb)
@@ -187,7 +188,7 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
     print("\n" + "=" * 80)
     print(f" TGAT BASELINE :: setting={setting} | mode={train_mode} | agg={agg_method} "
           f"| attn={attn_mode} | time={use_time}")
-    print(f" layers={num_layers} heads={n_head} K(neighbors)={num_neighbors} "
+    print(f" layers={num_layers} heads={n_head} hidden_dim={hidden_dim} K(neighbors)={num_neighbors} "
           f"drop={drop_out} uniform={uniform}")
     print(f" batch={batch_size} epochs={num_epochs} lr={lr} monitor={monitor} "
           f"patience={patience} undirected={undirected} device={device}")
@@ -218,7 +219,8 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
     seq_len = num_neighbors if use_time == "pos" else None
     model = build_tgat_model(
         finder=train_finder, node_features=node_features, edge_features=edge_features,
-        num_layers=num_layers, n_head=n_head, agg_method=agg_method, attn_mode=attn_mode,
+        num_layers=num_layers, n_head=n_head, hidden_dim=hidden_dim,
+        agg_method=agg_method, attn_mode=attn_mode,
         use_time=use_time, drop_out=drop_out, seq_len=seq_len,
         freeze_encoder=(train_mode == "linkpred"), device=device,
     )
@@ -330,7 +332,8 @@ def run(args: argparse.Namespace) -> Dict[str, Any]:
         "train_mode": train_mode,
         "undirected": undirected,
         "hyperparams": {
-            "num_layers": num_layers, "n_head": n_head, "num_neighbors": num_neighbors,
+            "num_layers": num_layers, "n_head": n_head, "hidden_dim": hidden_dim,
+            "num_neighbors": num_neighbors,
             "agg_method": agg_method, "attn_mode": attn_mode, "use_time": use_time,
             "drop_out": drop_out, "batch_size": batch_size, "num_epochs_run": best_epoch,
             "lr": lr, "monitor": monitor, "uniform": uniform,
@@ -402,6 +405,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--uniform", action="store_true", help="時序鄰居均勻取樣（預設取最近 K 個）")
     p.add_argument("--pretrain-epochs", dest="pretrain_epochs", type=int, default=None,
                    help="linkpred 模式之自監督預訓練輪數")
+    p.add_argument("--hidden-dim", dest="hidden_dim", type=int, default=None,
+                   help="TGAT attention hidden dimension，可被 n_head 整除，例如 32")
     p.add_argument("--feature-clip", dest="feature_clip", type=float, default=None)
     p.add_argument("--top-k-ratios", type=float, nargs="+", default=[0.01, 0.05])
     p.add_argument("--bootstrap-n", type=int, default=1000)
