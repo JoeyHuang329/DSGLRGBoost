@@ -1,0 +1,19 @@
+# configs/elliptic.yaml
+dataset:
+  name: "Elliptic"
+  raw_data_dir: "data/raw/elliptic"
+  is_directed: true
+
+# OOT 切分（time step 1~49，每步約兩週）
+# 刻意把 step 43 的暗網市場關閉事件留在 test：
+# 與 DGraph 一樣誠實面對 distribution shift，論文兩個資料集敘事一致。
+temporal_splits:
+  warmup_end: 0        # Elliptic 無預熱期需求
+  train_end: 34        # train: step 1~34
+  val_end: 42          # val:   step 35~42
+  test_end: 49         # test:  step 43~49（含黑市關閉後 regime）
+
+# 鄰居特徵擴增只作用在前 93 維 local features
+# （後 72 維本身已是官方提供的一階聚合特徵，再聚合會過度平滑 + 記憶體加倍）
+feature_engineering:
+  neighbor_agg_local_only: true

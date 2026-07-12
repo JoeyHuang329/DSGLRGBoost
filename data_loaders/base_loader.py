@@ -16,11 +16,13 @@ class BaseTemporalGraphLoader(abc.ABC):
         接收來自 configs/ 下的 YAML 設定檔轉換而成的字典。
         """
         self.config = config
-        
+
         # 資料容器預配置
+        # 注意：pd.Series() 不指定 dtype 在 pandas ≥ 1.5 會拋 FutureWarning，
+        # 明確宣告型別維持工業級程式碼的整潔性。
         self._node_features: pd.DataFrame = pd.DataFrame()
         self._temporal_edges: pd.DataFrame = pd.DataFrame()
-        self._labels: pd.Series = pd.Series()
+        self._labels: pd.Series = pd.Series(dtype='float32')
 
     @abc.abstractmethod
     def load_raw_data(self) -> None:

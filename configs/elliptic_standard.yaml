@@ -1,0 +1,18 @@
+# configs/elliptic_standard.yaml
+# 文獻標準對齊版切分（EvolveGCN 等慣例：後 15 步全部當 test）。
+# 與 elliptic.yaml 的差異：val 從 train 期尾端切出，
+# test = 35–49 涵蓋「黑市關閉前 + 後」完整區間，
+# 逐 step 診斷表會顯示 43 前後的斷崖。
+dataset:
+  name: "Elliptic"
+  raw_data_dir: "data/raw/elliptic"
+  is_directed: true
+
+temporal_splits:
+  warmup_end: 0
+  train_end: 30        # train: step 1~30
+  val_end: 34          # val:   step 31~34
+  test_end: 49         # test:  step 35~49（文獻可比區間）
+
+feature_engineering:
+  neighbor_agg_local_only: true
