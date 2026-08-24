@@ -1,0 +1,36 @@
+{
+    "dataset_name": "YelpChi Fraud Dataset",
+    "version": "1.0",
+    "source": "Literature (YelpChi/Amazon unified format)",
+    "raw_file_checksum": "66e53d8a129879a482942035e56eaed5",
+    "topology": {
+        "node_count": 45954,
+        "edge_count_total": 15745306,
+        "edge_counts_by_relation": {
+            "homo": 7693958,
+            "net_rur": 98630,
+            "net_rtr": 1147232,
+            "net_rsr": 6805486
+        },
+        "is_directed": false,
+        "has_edge_type": true,
+        "relation_type": "multi-relation"
+    },
+    "node_attributes": {
+        "feature_dim": 32,
+        "feature_dtype": "float64",
+        "has_explicit_entity_semantics": true
+    },
+    "supervision": {
+        "label_type": "binary",
+        "label_distribution": {
+            "0": 39277,
+            "1": 6677
+        },
+        "has_official_split": false
+    },
+    "temporal": {
+        "has_edge_timestamp": false,
+        "temporal_capability": "unavailable"
+    }
+}

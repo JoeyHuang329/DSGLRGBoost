@@ -1,0 +1,90 @@
+# configs/dgraphfin.yaml —— 覆寫 base.yaml
+dataset:
+  name: "DGraph-Fin"
+  key: "dgraphfin"
+  raw_file: "dgraphfin.npz"
+  is_directed: true            # u 將 v 登記為緊急聯絡人：本質有向且不對稱
+  total_nodes: 3700550
+  entity_semantics: "node = 一個金融帳戶；edge = 緊急聯絡人登記"
+  supervisable_labels: [0, 1]  # 2/3 為背景節點，留在 topology
+
+temporal:
+  capability: "native"
+  edge_timestamp: true
+  time_steps: 821
+
+split:
+  # 原論文：nodes randomly divided into 70/15/15。主線兩種協定都跑。
+  protocol: "random"
+  seed: 42
+  oot:
+    ratios: [0.70, 0.15, 0.15]
+    warmup_edge_fraction: 0.05
+    birth_time_source: "edge_min"
+  random:
+    ratios: [0.70, 0.15, 0.15]
+    stratify: true
+
+features:
+  # 已裁決：x 中的 -1 是缺失值哨兵。adapter 轉為 NaN，此處決定後續處理。
+  missing_sentinel: -1
+  normalize: "standard"        # [SIGN]
+  nan_policy: "keep"
+  nan_fill: "zero"             # [SIGN] 標準化後 0 即訓練集平均
+
+signed_graph:
+  # ------------------------------------------------------------------
+  # [SIGN] 以下參數直接決定正負邊比例，是未來參數掃描的軸。
+  #        初步實驗（未標準化、-1 未視為缺失）的基準為 77.84% / 22.16%；
+  #        本版本因缺失值與標準化的裁決，該基準已不適用，需重新建立。
+  # ------------------------------------------------------------------
+  temperature_tau: 1.0                    # [SIGN]
+  cos_shift:
+    enabled: false                        # [SIGN] 置中後已能自然產生負邊，不需位移
+    quantile_p: 0.25
+    kappa: 2.0
+  homophilic_override:
+    enabled: true                         # [SIGN]
+    critical_features: [0, 1, 2]          # [SIGN] domain assumption，論文中須標記為假設
+    delta: 1.0e-5                         # [SIGN]
+  heterophilic_override:
+    enabled: true                         # [SIGN]
+    top_k: 3                              # [SIGN]
+    profiling_metric: "mean_diff"         # [SIGN]
+    threshold_mode: "quantile"            # [SIGN] 特徵標準化後，(5.7, -0.8) 的尺度已失效
+    quantile_p: 0.01                      # [SIGN]
+    thresholds: null
+    bidirectional: true
+  degeneracy:
+    min_negative_ratio: 0.05
+
+laplacian:
+  degree_mode: "symmetrize_w"
+  # row 模式僅供重現初步實驗；在此有向圖上會使譜界失守（實測 lambda_max = 7.13）
+
+# --------------------------------------------------------------------------
+# Phase 3 / 4
+# --------------------------------------------------------------------------
+descriptors:
+  degeneracy_action: "error"
+
+training:
+  backend: "xgboost"
+  num_rounds: 400          # 初步實驗的最佳輪次為 203，留足餘裕
+  early_stopping_rounds: 40
+  verbose_every: 25
+
+regularization_schedule:
+  base_lambda: 0.05
+  cold_rounds: 30
+  ramp_rounds: 30
+  nnz_gate: 5000
+  prior_center_mu: null    # null = 由該協定的 training split 實測推導
+                           # 實測：oot 為 -4.4679，random 為 -4.3571
+
+graph_construction:
+  # 11 個 edge_type 的語義未公開（官方只說明 edge = 緊急聯絡人登記）。
+  # 目前一律走 union；run_descriptors 會逐型別稽核負邊比例，
+  # 若各型別的異質性行為差異顯著，才有理由展開 R1 / R3。
+  relation_policy: "union"   # union | per_relation | subset
+  relations: null

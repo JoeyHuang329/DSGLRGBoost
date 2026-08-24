@@ -1,0 +1,30 @@
+{
+  "generated_at": "2026-08-24T01:48:32",
+  "framework_version": "0.2.0-ingestion",
+  "datasets": [
+    {
+      "dataset": "elliptic",
+      "protocol_dir": "oot",
+      "N": 203769,
+      "E": 234355,
+      "F": 182,
+      "temporal": "native",
+      "split": "oot",
+      "fraud_rate": 0.09760759384932566,
+      "verdict": "PASS",
+      "allowed_to_train": true
+    },
+    {
+      "dataset": "elliptic",
+      "protocol_dir": "random",
+      "N": 203769,
+      "E": 234355,
+      "F": 182,
+      "temporal": "native",
+      "split": "random",
+      "fraud_rate": 0.09760759384932566,
+      "verdict": "PASS",
+      "allowed_to_train": true
+    }
+  ]
+}

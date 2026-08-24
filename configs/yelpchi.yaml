@@ -1,0 +1,71 @@
+# configs/yelpchi.yaml —— 覆寫 base.yaml
+dataset:
+  name: "YelpChi Fraud"
+  key: "yelpchi"
+  raw_file: "YelpChi.mat"
+  is_directed: false
+  total_nodes: 45954
+  entity_semantics: "node = 一則 Yelp 評論；R-U-R / R-T-R / R-S-R 為三種共現關係"
+
+temporal:
+  capability: "unavailable"    # 沒有時間資訊，禁止 OOT，禁止虛構 timestamp
+
+split:
+  protocol: "random"
+  seed: 42
+  random:
+    # 文獻（CARE-GNN / PC-GNN 系列）常用 40% 訓練比例。此處與 base 的 70/15/15
+    # 不同是刻意的：baseline 對照組會跑同一份切分，比例改動只需改這裡。
+    ratios: [0.40, 0.20, 0.40]
+    stratify: true
+
+graph_construction:
+  # 已裁決：保留 homo。它應為三個 net_* 的聯集，但既有文獻普遍納入，
+  # 沒有理由自行剔除。union 快照已顯式去重並記錄 multiplicity，
+  # 因此保留 homo 不會使同一條邊被計入兩次。
+  relations: ["homo", "net_rur", "net_rtr", "net_rsr"]   # [SIGN]
+
+features:
+  normalize: "standard"        # [SIGN] 未標準化時特徵全非負，餘弦落在 [0,1]
+  nan_policy: "keep"
+  nan_fill: "zero"             # [SIGN]
+
+signed_graph:
+  temperature_tau: 1.0                    # [SIGN]
+  cos_shift:
+    enabled: false                        # [SIGN] 先靠置中；若仍退化再考慮開啟
+    quantile_p: 0.25
+    kappa: 2.0
+  homophilic_override:
+    enabled: false                        # [SIGN] 32 維匿名特徵，無關鍵維度依據
+    critical_features: null
+  heterophilic_override:
+    enabled: true                         # [SIGN]
+    top_k: 3                              # [SIGN]
+    threshold_mode: "quantile"            # [SIGN]
+    quantile_p: 0.01                      # [SIGN]
+  degeneracy:
+    min_negative_ratio: 0.02
+
+laplacian:
+  degree_mode: "symmetrize_w"
+  # 關係矩陣本身對稱，三種 degree_mode 在此資料集上結果相同
+  # 註：本資料集特徵稀疏度達 99.9%，置中後的行為需單獨檢視
+
+# --------------------------------------------------------------------------
+# Phase 3 / 4
+# --------------------------------------------------------------------------
+descriptors:
+  degeneracy_action: "error"
+
+training:
+  backend: "xgboost"
+  num_rounds: 300
+  early_stopping_rounds: 30
+  verbose_every: 25
+
+regularization_schedule:
+  base_lambda: 0.05
+  cold_rounds: 20
+  ramp_rounds: 20
+  nnz_gate: 5000

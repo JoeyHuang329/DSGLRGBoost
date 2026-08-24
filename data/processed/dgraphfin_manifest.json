@@ -1,0 +1,40 @@
+{
+    "dataset_name": "DGraph-Fin Fraud Dataset",
+    "version": "1.0",
+    "source": "DGraph",
+    "raw_file_checksum": "131ce430b1d8185528c847f9965b0d37",
+    "topology": {
+        "node_count": 3700550,
+        "edge_count_total": 4300999,
+        "edge_counts_by_relation": {
+            "all_edges": 4300999
+        },
+        "is_directed": true,
+        "has_edge_type": true,
+        "relation_type": "multi-relation"
+    },
+    "node_attributes": {
+        "feature_dim": 17,
+        "feature_dtype": "float64",
+        "has_explicit_entity_semantics": true
+    },
+    "supervision": {
+        "label_type": "multiclass_with_background",
+        "label_distribution": {
+            "0": 1210092,
+            "1": 15509,
+            "2": 1620851,
+            "3": 854098
+        },
+        "has_official_split": true,
+        "official_split_counts": {
+            "train": 857899,
+            "valid": 183862,
+            "test": 183840
+        }
+    },
+    "temporal": {
+        "has_edge_timestamp": true,
+        "temporal_capability": "native"
+    }
+}

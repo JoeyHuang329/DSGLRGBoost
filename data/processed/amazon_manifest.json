@@ -1,0 +1,36 @@
+{
+    "dataset_name": "Amazon Fraud Dataset",
+    "version": "1.0",
+    "source": "Literature (YelpChi/Amazon unified format)",
+    "raw_file_checksum": "227fb9d25c64b1be4443399f859e8bfc",
+    "topology": {
+        "node_count": 11944,
+        "edge_count_total": 18354432,
+        "edge_counts_by_relation": {
+            "homo": 8796784,
+            "net_upu": 351216,
+            "net_usu": 7132958,
+            "net_uvu": 2073474
+        },
+        "is_directed": false,
+        "has_edge_type": true,
+        "relation_type": "multi-relation"
+    },
+    "node_attributes": {
+        "feature_dim": 25,
+        "feature_dtype": "float64",
+        "has_explicit_entity_semantics": true
+    },
+    "supervision": {
+        "label_type": "binary",
+        "label_distribution": {
+            "0": 11123,
+            "1": 821
+        },
+        "has_official_split": false
+    },
+    "temporal": {
+        "has_edge_timestamp": false,
+        "temporal_capability": "unavailable"
+    }
+}

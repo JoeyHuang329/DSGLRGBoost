@@ -1,0 +1,82 @@
+# configs/elliptic.yaml —— 覆寫 base.yaml
+dataset:
+  name: "Elliptic++ (txs)"
+  key: "elliptic"
+  raw_dir: "Elliptic++ Dataset"
+  is_directed: true            # 資金流動具方向性
+  total_nodes: 203769
+  entity_semantics: "node = 一筆比特幣交易；edge = 交易之間的資金流"
+  supervisable_labels: [1, 2]  # 1=illicit -> 1, 2=licit -> 0, 3=unknown -> -1
+
+temporal:
+  capability: "native"
+  edge_timestamp: false        # 時間掛在節點上（Time step 1..49）
+  node_time_steps: 49
+  # 已裁決：tau(e) = max(t_u, t_v)，以滿足 OOT 為原則。見 docs/論文債.md 第 2 節。
+  edge_time_rule: "max"
+  documented_events:
+    dark_market_shutdown_step: 43
+
+split:
+  protocol: "oot"
+  seed: 42
+  oot:
+    ratios: [0.70, 0.15, 0.15]
+    # 只有 49 個時間步，時間解析度遠低於 DGraph-Fin 的 821 步；
+    # 暖機期若取太大會直接吃掉一整個 phase，因此調低。
+    warmup_edge_fraction: 0.01
+    # 已裁決：統一走 Eq.(2)。節點自帶的 Time step 仍會被算出來做交叉比對，
+    # 差異記於 report.birth_time.cross_check_vs_edge_min。
+    birth_time_source: "edge_min"
+  random:
+    ratios: [0.70, 0.15, 0.15]
+    stratify: true
+
+features:
+  normalize: "standard"        # [SIGN]
+  nan_policy: "keep"
+  nan_fill: "zero"             # [SIGN] 原始資料本身就含 NaN
+
+signed_graph:
+  temperature_tau: 1.0                    # [SIGN]
+  cos_shift:
+    enabled: false                        # [SIGN]
+    quantile_p: 0.25
+    kappa: 2.0
+  homophilic_override:
+    # 182 維聚合特徵中沒有任何一組可以宣稱為「關鍵身分維度」，
+    # 硬套 DGraph-Fin 的 [0,1,2] 是把一個資料集的 domain assumption
+    # 誤植到另一個資料集上。停用直到有依據為止。
+    enabled: false                        # [SIGN]
+    critical_features: null
+  heterophilic_override:
+    enabled: true                         # [SIGN]
+    top_k: 3                              # [SIGN]
+    profiling_metric: "mean_diff"         # [SIGN]
+    threshold_mode: "quantile"            # [SIGN] 絕不可用 DGraph-Fin 的 (5.7, -0.8)
+    quantile_p: 0.01                      # [SIGN]
+    bidirectional: true
+  degeneracy:
+    min_negative_ratio: 0.02
+
+laplacian:
+  degree_mode: "symmetrize_w"
+
+# --------------------------------------------------------------------------
+# Phase 3 / 4
+# --------------------------------------------------------------------------
+descriptors:
+  degeneracy_action: "error"
+
+training:
+  backend: "xgboost"
+  num_rounds: 300
+  early_stopping_rounds: 30
+  verbose_every: 25
+
+regularization_schedule:
+  base_lambda: 0.05
+  # 只有 49 個時間步、訓練段 174,856 條邊；冷啟動期不需要像 DGraph-Fin 那麼長
+  cold_rounds: 20
+  ramp_rounds: 20
+  nnz_gate: 5000

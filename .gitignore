@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+.vscode/
+*.parquet
+*.csv
+*.pt
+*.npy
+logs/
+venv
+data/YelpChi.mat
+data/Elliptic++ Dataset/*
+data/Amazon.mat
+data/dgraphfin.npz
+data/processed/amazon/*
+data/processed/creditcard/*
+data/processed/dgraphfin/*
+data/processed/elliptic/*
+data/processed/yelpchi/*
+data/graph/amazon/*
+data/graph/creditcard/*
+data/graph/dgraphfin/*
+data/graph/elliptic/*
+data/graph/yelpchi/*

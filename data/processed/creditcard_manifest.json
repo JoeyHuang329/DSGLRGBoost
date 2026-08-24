@@ -1,0 +1,32 @@
+{
+    "dataset_name": "Kaggle Credit Card Fraud Dataset",
+    "version": "1.0",
+    "source": "Kaggle",
+    "raw_file_checksum": "6795d15b74d36631fe3a28665f5c708c",
+    "topology": {
+        "node_count": 10000,
+        "node_semantics": "one transaction = one node",
+        "edge_count_total": 0,
+        "edge_counts_by_relation": {},
+        "is_directed": false,
+        "has_edge_type": false,
+        "relation_type": "tabular-to-graph"
+    },
+    "node_attributes": {
+        "feature_dim": 8,
+        "feature_dtype": "mixed (numeric and categorical)",
+        "has_explicit_entity_semantics": true
+    },
+    "supervision": {
+        "label_type": "binary",
+        "label_distribution": {
+            "0": 9849,
+            "1": 151
+        },
+        "has_official_split": false
+    },
+    "temporal": {
+        "has_edge_timestamp": false,
+        "temporal_capability": "derived"
+    }
+}

@@ -1,0 +1,5373 @@
+{
+  "dataset": "dgraphfin",
+  "protocol": "oot",
+  "model_version": "0.4.0-model",
+  "generated_at": "2026-08-24T04:36:23",
+  "command": "/mnt/d/Projects/DSGLRGBoost-TANET/model/run_train.py --dataset dgraphfin --protocol oot --arm all",
+  "environment": {
+    "python": "3.11.15",
+    "numpy": "2.4.6"
+  },
+  "config_provenance": {
+    "config_dir": "configs",
+    "base": "configs/base.yaml",
+    "dataset_config": "configs/dgraphfin.yaml",
+    "sign_sensitive_parameters": {
+      "features.normalize": "standard",
+      "features.nan_fill": "zero",
+      "signed_graph.temperature_tau": 1.0,
+      "signed_graph.cos_shift.enabled": false,
+      "signed_graph.cos_shift.quantile_p": 0.25,
+      "signed_graph.cos_shift.kappa": 2.0,
+      "signed_graph.homophilic_override.enabled": true,
+      "signed_graph.homophilic_override.critical_features": [
+        0,
+        1,
+        2
+      ],
+      "signed_graph.homophilic_override.delta": 1e-05,
+      "signed_graph.heterophilic_override.enabled": true,
+      "signed_graph.heterophilic_override.top_k": 3,
+      "signed_graph.heterophilic_override.profiling_metric": "mean_diff",
+      "signed_graph.heterophilic_override.threshold_mode": "quantile",
+      "signed_graph.heterophilic_override.thresholds": null,
+      "signed_graph.heterophilic_override.quantile_p": 0.01,
+      "graph_construction.relations": null
+    }
+  },
+  "mu": -4.467895865096103,
+  "arms": {
+    "vanilla": {
+      "arm": "vanilla",
+      "settings": {
+        "use_phi": false,
+        "use_topology": false,
+        "operator": "none",
+        "centre_mu": true
+      },
+      "X_aug_shape": [
+        3700550,
+        17
+      ],
+      "mu": -4.467895865096103,
+      "prior_center_mu": -4.467895865096103,
+      "best_round": 0,
+      "val": {
+        "n": 162639,
+        "n_positive": 2330,
+        "positive_rate": 0.01432620712129317,
+        "AP": 0.015046512141643664,
+        "ROC_AUC": 0.5,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.009012875536480686,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1627,
+          "hits": 21,
+          "recall": 0.009012875536480686,
+          "precision": 0.01290719114935464
+        },
+        "Recall@5%": 0.0536480686695279,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8132,
+          "hits": 125,
+          "recall": 0.0536480686695279,
+          "precision": 0.015371372356123954
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -282.1232710022346,
+          "TP": 2330,
+          "FP": 160309,
+          "FN": 0,
+          "TN": 0,
+          "precision": 0.01432620712129317,
+          "recall": 1.0,
+          "f1": 0.02824773139195849,
+          "alerts": 162639,
+          "alert_rate": 1.0
+        },
+        "Precision": 0.01432620712129317,
+        "Recall": 1.0,
+        "F1": 0.02824773139195849,
+        "alerts": 162639,
+        "alert_rate": 1.0
+      },
+      "test": {
+        "n": 161891,
+        "n_positive": 2366,
+        "positive_rate": 0.014614771667356431,
+        "AP": 0.01811952039512507,
+        "ROC_AUC": 0.5,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.012256973795435333,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1619,
+          "hits": 29,
+          "recall": 0.012256973795435333,
+          "precision": 0.017912291537986413
+        },
+        "Recall@5%": 0.05959425190194421,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8095,
+          "hits": 141,
+          "recall": 0.05959425190194421,
+          "precision": 0.017418159357628166
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -282.1232710022346,
+          "TP": 2366,
+          "FP": 159525,
+          "FN": 0,
+          "TN": 0,
+          "precision": 0.014614771667356431,
+          "recall": 1.0,
+          "f1": 0.028808513488009644,
+          "alerts": 161891,
+          "alert_rate": 1.0
+        },
+        "Precision": 0.014614771667356431,
+        "Recall": 1.0,
+        "F1": 0.028808513488009644,
+        "alerts": 161891,
+        "alert_rate": 1.0
+      },
+      "history": [
+        {
+          "round": 0,
+          "lambda": 0.0,
+          "rho": 0.1,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 1,
+          "lambda": 0.0,
+          "rho": 0.1375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 2,
+          "lambda": 0.0,
+          "rho": 0.17500000000000002,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 3,
+          "lambda": 0.0,
+          "rho": 0.2125,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 4,
+          "lambda": 0.0,
+          "rho": 0.25,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 5,
+          "lambda": 0.0,
+          "rho": 0.2875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 6,
+          "lambda": 0.0,
+          "rho": 0.32499999999999996,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 7,
+          "lambda": 0.0,
+          "rho": 0.36249999999999993,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 8,
+          "lambda": 0.0,
+          "rho": 0.4,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 9,
+          "lambda": 0.0,
+          "rho": 0.4375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 10,
+          "lambda": 0.0,
+          "rho": 0.475,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 11,
+          "lambda": 0.0,
+          "rho": 0.5125000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 12,
+          "lambda": 0.0,
+          "rho": 0.5499999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 13,
+          "lambda": 0.0,
+          "rho": 0.5875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 14,
+          "lambda": 0.0,
+          "rho": 0.6249999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 15,
+          "lambda": 0.0,
+          "rho": 0.6625,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 16,
+          "lambda": 0.0,
+          "rho": 0.7000000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 17,
+          "lambda": 0.0,
+          "rho": 0.7374999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 18,
+          "lambda": 0.0,
+          "rho": 0.775,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 19,
+          "lambda": 0.0,
+          "rho": 0.8124999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 20,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 21,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 22,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 23,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 24,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 25,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 26,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 27,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 28,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 29,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 30,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 31,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 32,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 33,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 34,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 35,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 36,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 37,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 38,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 39,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 40,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        }
+      ],
+      "trainer": {
+        "schedule": {
+          "base_lambda": 0.0,
+          "cold_rounds": 30,
+          "ramp_rounds": 30,
+          "nnz_gate": 5000,
+          "snapshot_nnz": 1915831,
+          "g_nnz": 1.0,
+          "gate_note": "g_NNZ = 0 代表訓練快照的邊數低於閾值，拓撲統計全是雜訊，力場整輪關閉。",
+          "first_round_with_lambda": null,
+          "tracking_bias_at_lambda_onset": null
+        },
+        "objective": {
+          "rounds": 41,
+          "clip_events": 0,
+          "max_abs_topological_gradient": 0.0,
+          "clip_bound": 5.0,
+          "prior_center_mu": -4.467895865096103,
+          "use_topology": false,
+          "spectral_bound": null,
+          "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
+        },
+        "ema_cache": {
+          "updates": 41,
+          "rho_init": 0.1,
+          "rho_final": 0.85,
+          "identity_assertions": "每次更新前後皆檢查"
+        },
+        "incremental_refresh": true,
+        "trees": 41,
+        "threshold": {
+          "value": -282.1232710022346,
+          "selected_on": "validation",
+          "rule": "F1 最大化；測試集直接套用，不重新選"
+        },
+        "notes": [
+          "增量刷新已校準：逐樹貢獻累積等同全量推論。",
+          "第 40 輪早停（最佳輪次 0）。"
+        ]
+      },
+      "derivative_check": null,
+      "elapsed_seconds": 17.19
+    },
+    "wo_laplacian": {
+      "arm": "wo_laplacian",
+      "settings": {
+        "use_phi": true,
+        "use_topology": false,
+        "operator": "none",
+        "centre_mu": true
+      },
+      "X_aug_shape": [
+        3700550,
+        24
+      ],
+      "mu": -4.467895865096103,
+      "prior_center_mu": -4.467895865096103,
+      "best_round": 0,
+      "val": {
+        "n": 162639,
+        "n_positive": 2330,
+        "positive_rate": 0.01432620712129317,
+        "AP": 0.015046512141643664,
+        "ROC_AUC": 0.5,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.009012875536480686,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1627,
+          "hits": 21,
+          "recall": 0.009012875536480686,
+          "precision": 0.01290719114935464
+        },
+        "Recall@5%": 0.0536480686695279,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8132,
+          "hits": 125,
+          "recall": 0.0536480686695279,
+          "precision": 0.015371372356123954
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -282.1232710022346,
+          "TP": 2330,
+          "FP": 160309,
+          "FN": 0,
+          "TN": 0,
+          "precision": 0.01432620712129317,
+          "recall": 1.0,
+          "f1": 0.02824773139195849,
+          "alerts": 162639,
+          "alert_rate": 1.0
+        },
+        "Precision": 0.01432620712129317,
+        "Recall": 1.0,
+        "F1": 0.02824773139195849,
+        "alerts": 162639,
+        "alert_rate": 1.0
+      },
+      "test": {
+        "n": 161891,
+        "n_positive": 2366,
+        "positive_rate": 0.014614771667356431,
+        "AP": 0.01811952039512507,
+        "ROC_AUC": 0.5,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.012256973795435333,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1619,
+          "hits": 29,
+          "recall": 0.012256973795435333,
+          "precision": 0.017912291537986413
+        },
+        "Recall@5%": 0.05959425190194421,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8095,
+          "hits": 141,
+          "recall": 0.05959425190194421,
+          "precision": 0.017418159357628166
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -282.1232710022346,
+          "TP": 2366,
+          "FP": 159525,
+          "FN": 0,
+          "TN": 0,
+          "precision": 0.014614771667356431,
+          "recall": 1.0,
+          "f1": 0.028808513488009644,
+          "alerts": 161891,
+          "alert_rate": 1.0
+        },
+        "Precision": 0.014614771667356431,
+        "Recall": 1.0,
+        "F1": 0.028808513488009644,
+        "alerts": 161891,
+        "alert_rate": 1.0
+      },
+      "history": [
+        {
+          "round": 0,
+          "lambda": 0.0,
+          "rho": 0.1,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 1,
+          "lambda": 0.0,
+          "rho": 0.1375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 2,
+          "lambda": 0.0,
+          "rho": 0.17500000000000002,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 3,
+          "lambda": 0.0,
+          "rho": 0.2125,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 4,
+          "lambda": 0.0,
+          "rho": 0.25,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 5,
+          "lambda": 0.0,
+          "rho": 0.2875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 6,
+          "lambda": 0.0,
+          "rho": 0.32499999999999996,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 7,
+          "lambda": 0.0,
+          "rho": 0.36249999999999993,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 8,
+          "lambda": 0.0,
+          "rho": 0.4,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 9,
+          "lambda": 0.0,
+          "rho": 0.4375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 10,
+          "lambda": 0.0,
+          "rho": 0.475,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 11,
+          "lambda": 0.0,
+          "rho": 0.5125000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 12,
+          "lambda": 0.0,
+          "rho": 0.5499999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 13,
+          "lambda": 0.0,
+          "rho": 0.5875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 14,
+          "lambda": 0.0,
+          "rho": 0.6249999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 15,
+          "lambda": 0.0,
+          "rho": 0.6625,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 16,
+          "lambda": 0.0,
+          "rho": 0.7000000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 17,
+          "lambda": 0.0,
+          "rho": 0.7374999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 18,
+          "lambda": 0.0,
+          "rho": 0.775,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 19,
+          "lambda": 0.0,
+          "rho": 0.8124999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 20,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 21,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 22,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 23,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 24,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 25,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 26,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 27,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 28,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 29,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 30,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 31,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 32,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 33,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 34,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 35,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 36,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 37,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 38,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 39,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 40,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        }
+      ],
+      "trainer": {
+        "schedule": {
+          "base_lambda": 0.0,
+          "cold_rounds": 30,
+          "ramp_rounds": 30,
+          "nnz_gate": 5000,
+          "snapshot_nnz": 1915831,
+          "g_nnz": 1.0,
+          "gate_note": "g_NNZ = 0 代表訓練快照的邊數低於閾值，拓撲統計全是雜訊，力場整輪關閉。",
+          "first_round_with_lambda": null,
+          "tracking_bias_at_lambda_onset": null
+        },
+        "objective": {
+          "rounds": 41,
+          "clip_events": 0,
+          "max_abs_topological_gradient": 0.0,
+          "clip_bound": 5.0,
+          "prior_center_mu": -4.467895865096103,
+          "use_topology": false,
+          "spectral_bound": null,
+          "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
+        },
+        "ema_cache": {
+          "updates": 41,
+          "rho_init": 0.1,
+          "rho_final": 0.85,
+          "identity_assertions": "每次更新前後皆檢查"
+        },
+        "incremental_refresh": true,
+        "trees": 41,
+        "threshold": {
+          "value": -282.1232710022346,
+          "selected_on": "validation",
+          "rule": "F1 最大化；測試集直接套用，不重新選"
+        },
+        "notes": [
+          "增量刷新已校準：逐樹貢獻累積等同全量推論。",
+          "第 40 輪早停（最佳輪次 0）。"
+        ]
+      },
+      "derivative_check": null,
+      "elapsed_seconds": 23.28
+    },
+    "wo_signs": {
+      "arm": "wo_signs",
+      "settings": {
+        "use_phi": true,
+        "use_topology": true,
+        "operator": "unsigned",
+        "centre_mu": true
+      },
+      "X_aug_shape": [
+        3700550,
+        24
+      ],
+      "mu": -4.467895865096103,
+      "prior_center_mu": -4.467895865096103,
+      "best_round": 366,
+      "val": {
+        "n": 162639,
+        "n_positive": 2330,
+        "positive_rate": 0.01432620712129317,
+        "AP": 0.03504540180384963,
+        "ROC_AUC": 0.7543819651731071,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.026609442060085836,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1627,
+          "hits": 62,
+          "recall": 0.026609442060085836,
+          "precision": 0.03810694529809465
+        },
+        "Recall@5%": 0.15150214592274677,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8132,
+          "hits": 353,
+          "recall": 0.15150214592274677,
+          "precision": 0.04340875553369405
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -0.925466078791084,
+          "TP": 737,
+          "FP": 16595,
+          "FN": 1593,
+          "TN": 143714,
+          "precision": 0.04252250173090238,
+          "recall": 0.3163090128755365,
+          "f1": 0.07496694130810701,
+          "alerts": 17332,
+          "alert_rate": 0.10656730550482972
+        },
+        "Precision": 0.04252250173090238,
+        "Recall": 0.3163090128755365,
+        "F1": 0.07496694130810701,
+        "alerts": 17332,
+        "alert_rate": 0.10656730550482972
+      },
+      "test": {
+        "n": 161891,
+        "n_positive": 2366,
+        "positive_rate": 0.014614771667356431,
+        "AP": 0.03461975964643811,
+        "ROC_AUC": 0.7398198105825317,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.021132713440405747,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1619,
+          "hits": 50,
+          "recall": 0.021132713440405747,
+          "precision": 0.030883261272390366
+        },
+        "Recall@5%": 0.14623837700760778,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8095,
+          "hits": 346,
+          "recall": 0.14623837700760778,
+          "precision": 0.04274243360098826
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -0.925466078791084,
+          "TP": 735,
+          "FP": 16067,
+          "FN": 1631,
+          "TN": 143458,
+          "precision": 0.04374479228663254,
+          "recall": 0.3106508875739645,
+          "f1": 0.07669031719532554,
+          "alerts": 16802,
+          "alert_rate": 0.1037858806233824
+        },
+        "Precision": 0.04374479228663254,
+        "Recall": 0.3106508875739645,
+        "F1": 0.07669031719532554,
+        "alerts": 16802,
+        "alert_rate": 0.1037858806233824
+      },
+      "history": [
+        {
+          "round": 0,
+          "lambda": 0.0,
+          "rho": 0.1,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 1,
+          "lambda": 0.0,
+          "rho": 0.1375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 2,
+          "lambda": 0.0,
+          "rho": 0.17500000000000002,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 3,
+          "lambda": 0.0,
+          "rho": 0.2125,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 4,
+          "lambda": 0.0,
+          "rho": 0.25,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 5,
+          "lambda": 0.0,
+          "rho": 0.2875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 6,
+          "lambda": 0.0,
+          "rho": 0.32499999999999996,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 7,
+          "lambda": 0.0,
+          "rho": 0.36249999999999993,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 8,
+          "lambda": 0.0,
+          "rho": 0.4,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 9,
+          "lambda": 0.0,
+          "rho": 0.4375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 10,
+          "lambda": 0.0,
+          "rho": 0.475,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 11,
+          "lambda": 0.0,
+          "rho": 0.5125000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 12,
+          "lambda": 0.0,
+          "rho": 0.5499999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 13,
+          "lambda": 0.0,
+          "rho": 0.5875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 14,
+          "lambda": 0.0,
+          "rho": 0.6249999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 15,
+          "lambda": 0.0,
+          "rho": 0.6625,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 16,
+          "lambda": 0.0,
+          "rho": 0.7000000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 17,
+          "lambda": 0.0,
+          "rho": 0.7374999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 18,
+          "lambda": 0.0,
+          "rho": 0.775,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 19,
+          "lambda": 0.0,
+          "rho": 0.8124999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 20,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 21,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 22,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 23,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 24,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 25,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 26,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 27,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 28,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 29,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 30,
+          "lambda": 0.0016666666666666668,
+          "rho": 0.85,
+          "val_AP": 0.029124108054997946,
+          "val_ROC_AUC": 0.7344975584571823
+        },
+        {
+          "round": 31,
+          "lambda": 0.0033333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.030743118832054706,
+          "val_ROC_AUC": 0.7358998556355635
+        },
+        {
+          "round": 32,
+          "lambda": 0.005000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.0303965221056331,
+          "val_ROC_AUC": 0.7382741677774284
+        },
+        {
+          "round": 33,
+          "lambda": 0.006666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03045938470260053,
+          "val_ROC_AUC": 0.739753507690633
+        },
+        {
+          "round": 34,
+          "lambda": 0.008333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.03076987605088812,
+          "val_ROC_AUC": 0.7391001704674586
+        },
+        {
+          "round": 35,
+          "lambda": 0.010000000000000002,
+          "rho": 0.85,
+          "val_AP": 0.03053393849057536,
+          "val_ROC_AUC": 0.7385606611609012
+        },
+        {
+          "round": 36,
+          "lambda": 0.011666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.030645389366062002,
+          "val_ROC_AUC": 0.738324498419723
+        },
+        {
+          "round": 37,
+          "lambda": 0.013333333333333334,
+          "rho": 0.85,
+          "val_AP": 0.03057781822940663,
+          "val_ROC_AUC": 0.7374629969583688
+        },
+        {
+          "round": 38,
+          "lambda": 0.015000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.030551859832003325,
+          "val_ROC_AUC": 0.7370147732663397
+        },
+        {
+          "round": 39,
+          "lambda": 0.016666666666666666,
+          "rho": 0.85,
+          "val_AP": 0.03072176688129341,
+          "val_ROC_AUC": 0.7365770322802285
+        },
+        {
+          "round": 40,
+          "lambda": 0.018333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.030709677933623395,
+          "val_ROC_AUC": 0.7362537617466611
+        },
+        {
+          "round": 41,
+          "lambda": 0.020000000000000004,
+          "rho": 0.85,
+          "val_AP": 0.030969069273641396,
+          "val_ROC_AUC": 0.7359160261230477
+        },
+        {
+          "round": 42,
+          "lambda": 0.021666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.030870883142102967,
+          "val_ROC_AUC": 0.7352836516344762
+        },
+        {
+          "round": 43,
+          "lambda": 0.023333333333333334,
+          "rho": 0.85,
+          "val_AP": 0.030919863415304817,
+          "val_ROC_AUC": 0.734596268038895
+        },
+        {
+          "round": 44,
+          "lambda": 0.025,
+          "rho": 0.85,
+          "val_AP": 0.030914950957443055,
+          "val_ROC_AUC": 0.7340271257785762
+        },
+        {
+          "round": 45,
+          "lambda": 0.02666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03088699528743894,
+          "val_ROC_AUC": 0.7334244739310726
+        },
+        {
+          "round": 46,
+          "lambda": 0.028333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.03100187400926103,
+          "val_ROC_AUC": 0.7330909736901082
+        },
+        {
+          "round": 47,
+          "lambda": 0.030000000000000002,
+          "rho": 0.85,
+          "val_AP": 0.030964656131019574,
+          "val_ROC_AUC": 0.7325329285606871
+        },
+        {
+          "round": 48,
+          "lambda": 0.03166666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03109088709937803,
+          "val_ROC_AUC": 0.7321654957297197
+        },
+        {
+          "round": 49,
+          "lambda": 0.03333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.031293030536814516,
+          "val_ROC_AUC": 0.7319342055526509
+        },
+        {
+          "round": 50,
+          "lambda": 0.035,
+          "rho": 0.85,
+          "val_AP": 0.03126789870852858,
+          "val_ROC_AUC": 0.731509932387283
+        },
+        {
+          "round": 51,
+          "lambda": 0.03666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03131395769863328,
+          "val_ROC_AUC": 0.7311294226115942
+        },
+        {
+          "round": 52,
+          "lambda": 0.03833333333333334,
+          "rho": 0.85,
+          "val_AP": 0.03131607579428077,
+          "val_ROC_AUC": 0.730736807726773
+        },
+        {
+          "round": 53,
+          "lambda": 0.04000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.031338793134462785,
+          "val_ROC_AUC": 0.7302984349136674
+        },
+        {
+          "round": 54,
+          "lambda": 0.041666666666666664,
+          "rho": 0.85,
+          "val_AP": 0.03126533400563384,
+          "val_ROC_AUC": 0.7298036233511156
+        },
+        {
+          "round": 55,
+          "lambda": 0.043333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.03133127413881046,
+          "val_ROC_AUC": 0.7292875947168234
+        },
+        {
+          "round": 56,
+          "lambda": 0.045000000000000005,
+          "rho": 0.85,
+          "val_AP": 0.031316130957548954,
+          "val_ROC_AUC": 0.728676055794286
+        },
+        {
+          "round": 57,
+          "lambda": 0.04666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03130865637483239,
+          "val_ROC_AUC": 0.7281970974671046
+        },
+        {
+          "round": 58,
+          "lambda": 0.04833333333333334,
+          "rho": 0.85,
+          "val_AP": 0.03127146030832459,
+          "val_ROC_AUC": 0.727574707719108
+        },
+        {
+          "round": 59,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03124677134295557,
+          "val_ROC_AUC": 0.7270715659459921
+        },
+        {
+          "round": 60,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03118441904376353,
+          "val_ROC_AUC": 0.7264872933032201
+        },
+        {
+          "round": 61,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031128376545944563,
+          "val_ROC_AUC": 0.72598978576701
+        },
+        {
+          "round": 62,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031119028339569112,
+          "val_ROC_AUC": 0.7255015789383363
+        },
+        {
+          "round": 63,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031065846655947485,
+          "val_ROC_AUC": 0.7249568316253613
+        },
+        {
+          "round": 64,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03101043354633691,
+          "val_ROC_AUC": 0.7243676783867807
+        },
+        {
+          "round": 65,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03099276621486228,
+          "val_ROC_AUC": 0.7238919943155917
+        },
+        {
+          "round": 66,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03093692917475358,
+          "val_ROC_AUC": 0.723353325660205
+        },
+        {
+          "round": 67,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.030969351624717843,
+          "val_ROC_AUC": 0.7228777446624876
+        },
+        {
+          "round": 68,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03100545183348733,
+          "val_ROC_AUC": 0.7224100200050884
+        },
+        {
+          "round": 69,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031043855520586788,
+          "val_ROC_AUC": 0.722000072713649
+        },
+        {
+          "round": 70,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031080686373541295,
+          "val_ROC_AUC": 0.7215215440823686
+        },
+        {
+          "round": 71,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031075194339303936,
+          "val_ROC_AUC": 0.7210610840967887
+        },
+        {
+          "round": 72,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031023348742636136,
+          "val_ROC_AUC": 0.7207070093200104
+        },
+        {
+          "round": 73,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031010265701600273,
+          "val_ROC_AUC": 0.7202710701117265
+        },
+        {
+          "round": 74,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031014092050651847,
+          "val_ROC_AUC": 0.7197857480016396
+        },
+        {
+          "round": 75,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.030981330234515325,
+          "val_ROC_AUC": 0.7193851469306982
+        },
+        {
+          "round": 76,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031080809143222355,
+          "val_ROC_AUC": 0.7190993255327152
+        },
+        {
+          "round": 77,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031181764881852907,
+          "val_ROC_AUC": 0.7188296987173136
+        },
+        {
+          "round": 78,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031148242081535917,
+          "val_ROC_AUC": 0.7184175038887479
+        },
+        {
+          "round": 79,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031155879741805483,
+          "val_ROC_AUC": 0.7180478917900962
+        },
+        {
+          "round": 80,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03114880857618779,
+          "val_ROC_AUC": 0.717612652678249
+        },
+        {
+          "round": 81,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031156717314080762,
+          "val_ROC_AUC": 0.7172181704233913
+        },
+        {
+          "round": 82,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03118835762357378,
+          "val_ROC_AUC": 0.7169106982419173
+        },
+        {
+          "round": 83,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03130731704246025,
+          "val_ROC_AUC": 0.7166811415732337
+        },
+        {
+          "round": 84,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031276592647188704,
+          "val_ROC_AUC": 0.7164335845282918
+        },
+        {
+          "round": 85,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03125983842818542,
+          "val_ROC_AUC": 0.7161569246217278
+        },
+        {
+          "round": 86,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03131713840396998,
+          "val_ROC_AUC": 0.7159719907345249
+        },
+        {
+          "round": 87,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03130683383350649,
+          "val_ROC_AUC": 0.7157780733918992
+        },
+        {
+          "round": 88,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031283674880127,
+          "val_ROC_AUC": 0.7155587758801758
+        },
+        {
+          "round": 89,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03129333820564369,
+          "val_ROC_AUC": 0.715371527525021
+        },
+        {
+          "round": 90,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03131613608969272,
+          "val_ROC_AUC": 0.7152157139014549
+        },
+        {
+          "round": 91,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0312877992377015,
+          "val_ROC_AUC": 0.7150424420413184
+        },
+        {
+          "round": 92,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031277524186780876,
+          "val_ROC_AUC": 0.7148082269871675
+        },
+        {
+          "round": 93,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0313406584664133,
+          "val_ROC_AUC": 0.714682059703528
+        },
+        {
+          "round": 94,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03129061119585166,
+          "val_ROC_AUC": 0.7144293329216106
+        },
+        {
+          "round": 95,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031265321238029255,
+          "val_ROC_AUC": 0.7143032941451564
+        },
+        {
+          "round": 96,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03130241177270821,
+          "val_ROC_AUC": 0.7140892681052635
+        },
+        {
+          "round": 97,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03128002259274805,
+          "val_ROC_AUC": 0.713969540905671
+        },
+        {
+          "round": 98,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03127269973364237,
+          "val_ROC_AUC": 0.713823444299377
+        },
+        {
+          "round": 99,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03127694828953616,
+          "val_ROC_AUC": 0.7136980694767137
+        },
+        {
+          "round": 100,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031241853663834303,
+          "val_ROC_AUC": 0.7136184994339124
+        },
+        {
+          "round": 101,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03124960985514108,
+          "val_ROC_AUC": 0.7135538054364269
+        },
+        {
+          "round": 102,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031242372532470055,
+          "val_ROC_AUC": 0.7134781481696949
+        },
+        {
+          "round": 103,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03122670716443878,
+          "val_ROC_AUC": 0.713431437146453
+        },
+        {
+          "round": 104,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031234734691722683,
+          "val_ROC_AUC": 0.7133192597439971
+        },
+        {
+          "round": 105,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031209382159414968,
+          "val_ROC_AUC": 0.7131807571091848
+        },
+        {
+          "round": 106,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03120834219456492,
+          "val_ROC_AUC": 0.7132006168237806
+        },
+        {
+          "round": 107,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03117714929987195,
+          "val_ROC_AUC": 0.7131089242698322
+        },
+        {
+          "round": 108,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031158215744042785,
+          "val_ROC_AUC": 0.7131290209195509
+        },
+        {
+          "round": 109,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031185390667464053,
+          "val_ROC_AUC": 0.7131263236072759
+        },
+        {
+          "round": 110,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03120254071606789,
+          "val_ROC_AUC": 0.7130915932018307
+        },
+        {
+          "round": 111,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031244107353719054,
+          "val_ROC_AUC": 0.71316546609275
+        },
+        {
+          "round": 112,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03129156713846954,
+          "val_ROC_AUC": 0.7131897740300204
+        },
+        {
+          "round": 113,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0312603196745014,
+          "val_ROC_AUC": 0.7131107421110576
+        },
+        {
+          "round": 114,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031244046831026776,
+          "val_ROC_AUC": 0.7131680911197331
+        },
+        {
+          "round": 115,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031257426082041496,
+          "val_ROC_AUC": 0.7132276033326946
+        },
+        {
+          "round": 116,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031257860919380334,
+          "val_ROC_AUC": 0.7132981725180584
+        },
+        {
+          "round": 117,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03127612183190996,
+          "val_ROC_AUC": 0.7132677350557722
+        },
+        {
+          "round": 118,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03129988445290771,
+          "val_ROC_AUC": 0.7133230225950168
+        },
+        {
+          "round": 119,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031284718684036435,
+          "val_ROC_AUC": 0.713441130068628
+        },
+        {
+          "round": 120,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03127955817557561,
+          "val_ROC_AUC": 0.7135097261332507
+        },
+        {
+          "round": 121,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031279446852619734,
+          "val_ROC_AUC": 0.7135942450413026
+        },
+        {
+          "round": 122,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031282334435562595,
+          "val_ROC_AUC": 0.7137210548608686
+        },
+        {
+          "round": 123,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03129698893445911,
+          "val_ROC_AUC": 0.7138185516560199
+        },
+        {
+          "round": 124,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03130373328327183,
+          "val_ROC_AUC": 0.7139492180297615
+        },
+        {
+          "round": 125,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0313507898490816,
+          "val_ROC_AUC": 0.7140523811886149
+        },
+        {
+          "round": 126,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03136530719660298,
+          "val_ROC_AUC": 0.7141759234452713
+        },
+        {
+          "round": 127,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03137609152145242,
+          "val_ROC_AUC": 0.7142936909102878
+        },
+        {
+          "round": 128,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03138462672198896,
+          "val_ROC_AUC": 0.7143341064200663
+        },
+        {
+          "round": 129,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031393453399068016,
+          "val_ROC_AUC": 0.7144926173559074
+        },
+        {
+          "round": 130,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03139640999667698,
+          "val_ROC_AUC": 0.7144989195624534
+        },
+        {
+          "round": 131,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03143323195120884,
+          "val_ROC_AUC": 0.7146368372218492
+        },
+        {
+          "round": 132,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03147120371359792,
+          "val_ROC_AUC": 0.7148275351917597
+        },
+        {
+          "round": 133,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031488774257559575,
+          "val_ROC_AUC": 0.7147973360032129
+        },
+        {
+          "round": 134,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031469281785321705,
+          "val_ROC_AUC": 0.7149451902129892
+        },
+        {
+          "round": 135,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031500271130295805,
+          "val_ROC_AUC": 0.7150628987788792
+        },
+        {
+          "round": 136,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03150994289171961,
+          "val_ROC_AUC": 0.7150982101438914
+        },
+        {
+          "round": 137,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031503151170231565,
+          "val_ROC_AUC": 0.7150819553235668
+        },
+        {
+          "round": 138,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03152077034513253,
+          "val_ROC_AUC": 0.7153014161465048
+        },
+        {
+          "round": 139,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03154907461033099,
+          "val_ROC_AUC": 0.715546630612548
+        },
+        {
+          "round": 140,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031542899691778356,
+          "val_ROC_AUC": 0.7156160914234385
+        },
+        {
+          "round": 141,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031572535478562105,
+          "val_ROC_AUC": 0.7158902226834083
+        },
+        {
+          "round": 142,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03157349918523577,
+          "val_ROC_AUC": 0.7159863045609047
+        },
+        {
+          "round": 143,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03157893098838293,
+          "val_ROC_AUC": 0.7160663391036362
+        },
+        {
+          "round": 144,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03158840001192338,
+          "val_ROC_AUC": 0.7162211514420501
+        },
+        {
+          "round": 145,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03164508333855648,
+          "val_ROC_AUC": 0.7164468930536699
+        },
+        {
+          "round": 146,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03165761734536229,
+          "val_ROC_AUC": 0.7166824962531454
+        },
+        {
+          "round": 147,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031679322149073,
+          "val_ROC_AUC": 0.7169021792864247
+        },
+        {
+          "round": 148,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031705395774922956,
+          "val_ROC_AUC": 0.7171178986762073
+        },
+        {
+          "round": 149,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031720123652575954,
+          "val_ROC_AUC": 0.7172393634000346
+        },
+        {
+          "round": 150,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03174932140268906,
+          "val_ROC_AUC": 0.7175027870665122
+        },
+        {
+          "round": 151,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03177209726592468,
+          "val_ROC_AUC": 0.7177520776198392
+        },
+        {
+          "round": 152,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03179055813078729,
+          "val_ROC_AUC": 0.7178886754033525
+        },
+        {
+          "round": 153,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03178562188394688,
+          "val_ROC_AUC": 0.7181333584386398
+        },
+        {
+          "round": 154,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03182500234126411,
+          "val_ROC_AUC": 0.7183262182742197
+        },
+        {
+          "round": 155,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03184840174517932,
+          "val_ROC_AUC": 0.7185734768076791
+        },
+        {
+          "round": 156,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031892849307233996,
+          "val_ROC_AUC": 0.7188433030769412
+        },
+        {
+          "round": 157,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03192335735495739,
+          "val_ROC_AUC": 0.719109497679602
+        },
+        {
+          "round": 158,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03194497559666701,
+          "val_ROC_AUC": 0.7193285328224888
+        },
+        {
+          "round": 159,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03195340478600503,
+          "val_ROC_AUC": 0.7195015275890069
+        },
+        {
+          "round": 160,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03197373474710764,
+          "val_ROC_AUC": 0.719651784615425
+        },
+        {
+          "round": 161,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031992835754123344,
+          "val_ROC_AUC": 0.7198489173149163
+        },
+        {
+          "round": 162,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032005932898620804,
+          "val_ROC_AUC": 0.7199732065195872
+        },
+        {
+          "round": 163,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03200864693772978,
+          "val_ROC_AUC": 0.7202281527276841
+        },
+        {
+          "round": 164,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032010830935008595,
+          "val_ROC_AUC": 0.7203198841015114
+        },
+        {
+          "round": 165,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03204863955314364,
+          "val_ROC_AUC": 0.7205883315957645
+        },
+        {
+          "round": 166,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03207465084740107,
+          "val_ROC_AUC": 0.7208731771423091
+        },
+        {
+          "round": 167,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03209748947005094,
+          "val_ROC_AUC": 0.7211570816414448
+        },
+        {
+          "round": 168,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03211214953921331,
+          "val_ROC_AUC": 0.7213068219618887
+        },
+        {
+          "round": 169,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032139526255454035,
+          "val_ROC_AUC": 0.72148314051321
+        },
+        {
+          "round": 170,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03216527155663872,
+          "val_ROC_AUC": 0.721748564072759
+        },
+        {
+          "round": 171,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03220746759209341,
+          "val_ROC_AUC": 0.7219822128921246
+        },
+        {
+          "round": 172,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032219578469354124,
+          "val_ROC_AUC": 0.7222605380376316
+        },
+        {
+          "round": 173,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03226485314510562,
+          "val_ROC_AUC": 0.7225706780818172
+        },
+        {
+          "round": 174,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03227060868810206,
+          "val_ROC_AUC": 0.7227488425853108
+        },
+        {
+          "round": 175,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03227854784825618,
+          "val_ROC_AUC": 0.7230217664131854
+        },
+        {
+          "round": 176,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03229774005738141,
+          "val_ROC_AUC": 0.7232763819830035
+        },
+        {
+          "round": 177,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03232592002494713,
+          "val_ROC_AUC": 0.7234830402776055
+        },
+        {
+          "round": 178,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032346160583673206,
+          "val_ROC_AUC": 0.7237548918736527
+        },
+        {
+          "round": 179,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03236327082836948,
+          "val_ROC_AUC": 0.7239129516957286
+        },
+        {
+          "round": 180,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032389639677736566,
+          "val_ROC_AUC": 0.7242519656981125
+        },
+        {
+          "round": 181,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03244554817463154,
+          "val_ROC_AUC": 0.7245759979044761
+        },
+        {
+          "round": 182,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03249430157675998,
+          "val_ROC_AUC": 0.7248246459218767
+        },
+        {
+          "round": 183,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03252143063402425,
+          "val_ROC_AUC": 0.7250986834786906
+        },
+        {
+          "round": 184,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032557318866613644,
+          "val_ROC_AUC": 0.7252951950601195
+        },
+        {
+          "round": 185,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03257494435893689,
+          "val_ROC_AUC": 0.7255289282123256
+        },
+        {
+          "round": 186,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03260259027393044,
+          "val_ROC_AUC": 0.7256949554798904
+        },
+        {
+          "round": 187,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03261931253444205,
+          "val_ROC_AUC": 0.7260027757016579
+        },
+        {
+          "round": 188,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03265507748470122,
+          "val_ROC_AUC": 0.7262114620002781
+        },
+        {
+          "round": 189,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032697864542553474,
+          "val_ROC_AUC": 0.7264885475868934
+        },
+        {
+          "round": 190,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03272148693386221,
+          "val_ROC_AUC": 0.7267795306901529
+        },
+        {
+          "round": 191,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03273862316654167,
+          "val_ROC_AUC": 0.7269943746247356
+        },
+        {
+          "round": 192,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032753882344898046,
+          "val_ROC_AUC": 0.7272305333500643
+        },
+        {
+          "round": 193,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032760426199726536,
+          "val_ROC_AUC": 0.7273901901416409
+        },
+        {
+          "round": 194,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032771835491601446,
+          "val_ROC_AUC": 0.7275519913968723
+        },
+        {
+          "round": 195,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03282668513556752,
+          "val_ROC_AUC": 0.7278785870538595
+        },
+        {
+          "round": 196,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03286017415226731,
+          "val_ROC_AUC": 0.7281298065535826
+        },
+        {
+          "round": 197,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032905135557816455,
+          "val_ROC_AUC": 0.7284531092139465
+        },
+        {
+          "round": 198,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03295428749532385,
+          "val_ROC_AUC": 0.7286404967852187
+        },
+        {
+          "round": 199,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.032985630557177376,
+          "val_ROC_AUC": 0.7288695769064235
+        },
+        {
+          "round": 200,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03301827602537165,
+          "val_ROC_AUC": 0.7291233223755078
+        },
+        {
+          "round": 201,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03302434317748324,
+          "val_ROC_AUC": 0.7292911862249293
+        },
+        {
+          "round": 202,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033088557610391485,
+          "val_ROC_AUC": 0.7296302872373865
+        },
+        {
+          "round": 203,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03308687469276498,
+          "val_ROC_AUC": 0.729750045225159
+        },
+        {
+          "round": 204,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03310630619759972,
+          "val_ROC_AUC": 0.7299559445241978
+        },
+        {
+          "round": 205,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03314471965049099,
+          "val_ROC_AUC": 0.7301430750810994
+        },
+        {
+          "round": 206,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03316266819870102,
+          "val_ROC_AUC": 0.7303321894676742
+        },
+        {
+          "round": 207,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033189030443087505,
+          "val_ROC_AUC": 0.7305679733803792
+        },
+        {
+          "round": 208,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033206022465931496,
+          "val_ROC_AUC": 0.7308211900959405
+        },
+        {
+          "round": 209,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033256817520645035,
+          "val_ROC_AUC": 0.7311392761677508
+        },
+        {
+          "round": 210,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03330431496018478,
+          "val_ROC_AUC": 0.7313933375503323
+        },
+        {
+          "round": 211,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0333485520511062,
+          "val_ROC_AUC": 0.7316692317682506
+        },
+        {
+          "round": 212,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033348061306647435,
+          "val_ROC_AUC": 0.7318418851875577
+        },
+        {
+          "round": 213,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03338318890752813,
+          "val_ROC_AUC": 0.7321233520660221
+        },
+        {
+          "round": 214,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03342231377769543,
+          "val_ROC_AUC": 0.7323860729588301
+        },
+        {
+          "round": 215,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03342635352534207,
+          "val_ROC_AUC": 0.7324677901425191
+        },
+        {
+          "round": 216,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03347118772869652,
+          "val_ROC_AUC": 0.7327290238323804
+        },
+        {
+          "round": 217,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033483815856738194,
+          "val_ROC_AUC": 0.7329142441835171
+        },
+        {
+          "round": 218,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03350031586772816,
+          "val_ROC_AUC": 0.7331276959569257
+        },
+        {
+          "round": 219,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03354283927823333,
+          "val_ROC_AUC": 0.7334198369634695
+        },
+        {
+          "round": 220,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03355355421172937,
+          "val_ROC_AUC": 0.7336796985714044
+        },
+        {
+          "round": 221,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03359519343815752,
+          "val_ROC_AUC": 0.7339655427258682
+        },
+        {
+          "round": 222,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03362485949615448,
+          "val_ROC_AUC": 0.7342176363421747
+        },
+        {
+          "round": 223,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03364150169439142,
+          "val_ROC_AUC": 0.734392815730843
+        },
+        {
+          "round": 224,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033666822492189365,
+          "val_ROC_AUC": 0.7346238341687594
+        },
+        {
+          "round": 225,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033666386062017675,
+          "val_ROC_AUC": 0.7347632309994028
+        },
+        {
+          "round": 226,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03368694023351686,
+          "val_ROC_AUC": 0.7349856381172872
+        },
+        {
+          "round": 227,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0336945051205112,
+          "val_ROC_AUC": 0.7352235196420689
+        },
+        {
+          "round": 228,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033713934842100626,
+          "val_ROC_AUC": 0.7354865296760438
+        },
+        {
+          "round": 229,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03372351593846711,
+          "val_ROC_AUC": 0.735645408731426
+        },
+        {
+          "round": 230,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03372672009349064,
+          "val_ROC_AUC": 0.7357637370767619
+        },
+        {
+          "round": 231,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03373593251960894,
+          "val_ROC_AUC": 0.7360140985232998
+        },
+        {
+          "round": 232,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03375735274166057,
+          "val_ROC_AUC": 0.7363281580366372
+        },
+        {
+          "round": 233,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03378213730158279,
+          "val_ROC_AUC": 0.7366138040758571
+        },
+        {
+          "round": 234,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03380844370995472,
+          "val_ROC_AUC": 0.7369157464325133
+        },
+        {
+          "round": 235,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03380859878907377,
+          "val_ROC_AUC": 0.7370375297470708
+        },
+        {
+          "round": 236,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033823915579860565,
+          "val_ROC_AUC": 0.7372775530582742
+        },
+        {
+          "round": 237,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03384108312352012,
+          "val_ROC_AUC": 0.7375076197398496
+        },
+        {
+          "round": 238,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033891653132286106,
+          "val_ROC_AUC": 0.7377580200062663
+        },
+        {
+          "round": 239,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03390673145866527,
+          "val_ROC_AUC": 0.7379768891607054
+        },
+        {
+          "round": 240,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03393422812322016,
+          "val_ROC_AUC": 0.7381968787371663
+        },
+        {
+          "round": 241,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.033961241839747046,
+          "val_ROC_AUC": 0.7384128765591838
+        },
+        {
+          "round": 242,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03396334593004016,
+          "val_ROC_AUC": 0.7385888283295804
+        },
+        {
+          "round": 243,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03398289359138314,
+          "val_ROC_AUC": 0.7388147533316626
+        },
+        {
+          "round": 244,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03399491576656925,
+          "val_ROC_AUC": 0.7390007540962268
+        },
+        {
+          "round": 245,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03400579950758343,
+          "val_ROC_AUC": 0.7391754100858382
+        },
+        {
+          "round": 246,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03400877532290704,
+          "val_ROC_AUC": 0.7393154775633549
+        },
+        {
+          "round": 247,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03402338990832043,
+          "val_ROC_AUC": 0.7395114737774261
+        },
+        {
+          "round": 248,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034024286868924024,
+          "val_ROC_AUC": 0.7397070630520772
+        },
+        {
+          "round": 249,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034067276994464823,
+          "val_ROC_AUC": 0.7398912807794453
+        },
+        {
+          "round": 250,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034076701342193975,
+          "val_ROC_AUC": 0.7400684761245832
+        },
+        {
+          "round": 251,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034092547889014974,
+          "val_ROC_AUC": 0.7403378686820948
+        },
+        {
+          "round": 252,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0340982824101407,
+          "val_ROC_AUC": 0.7405037540563092
+        },
+        {
+          "round": 253,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03411596682176984,
+          "val_ROC_AUC": 0.7407154562579344
+        },
+        {
+          "round": 254,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034141299156992995,
+          "val_ROC_AUC": 0.7409036751100617
+        },
+        {
+          "round": 255,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034180734518802096,
+          "val_ROC_AUC": 0.7411582987115789
+        },
+        {
+          "round": 256,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034205967601788165,
+          "val_ROC_AUC": 0.7414015467499636
+        },
+        {
+          "round": 257,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03421912488154165,
+          "val_ROC_AUC": 0.7415591233314781
+        },
+        {
+          "round": 258,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03422557103014716,
+          "val_ROC_AUC": 0.7416991372643342
+        },
+        {
+          "round": 259,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03422366224021997,
+          "val_ROC_AUC": 0.7417775494038511
+        },
+        {
+          "round": 260,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034239606862574386,
+          "val_ROC_AUC": 0.7419885367842581
+        },
+        {
+          "round": 261,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03425173063093184,
+          "val_ROC_AUC": 0.7421215551072142
+        },
+        {
+          "round": 262,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0342792450614495,
+          "val_ROC_AUC": 0.7423023740872543
+        },
+        {
+          "round": 263,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0342896732669133,
+          "val_ROC_AUC": 0.7424687279772485
+        },
+        {
+          "round": 264,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03431141393678804,
+          "val_ROC_AUC": 0.7426962338854333
+        },
+        {
+          "round": 265,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03432957480494555,
+          "val_ROC_AUC": 0.7428147884569599
+        },
+        {
+          "round": 266,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034335739245344034,
+          "val_ROC_AUC": 0.7429322841828243
+        },
+        {
+          "round": 267,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034350776777136355,
+          "val_ROC_AUC": 0.7430934482565952
+        },
+        {
+          "round": 268,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03437199396694712,
+          "val_ROC_AUC": 0.7433020140797292
+        },
+        {
+          "round": 269,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03437616966485821,
+          "val_ROC_AUC": 0.7434495791483384
+        },
+        {
+          "round": 270,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034376329028084074,
+          "val_ROC_AUC": 0.7435463825401357
+        },
+        {
+          "round": 271,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03439887697923828,
+          "val_ROC_AUC": 0.7436911191120518
+        },
+        {
+          "round": 272,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0344130508238915,
+          "val_ROC_AUC": 0.7438836509865858
+        },
+        {
+          "round": 273,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03443616466135106,
+          "val_ROC_AUC": 0.7441003221327095
+        },
+        {
+          "round": 274,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03443651429039844,
+          "val_ROC_AUC": 0.7442486943870765
+        },
+        {
+          "round": 275,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03444309077019073,
+          "val_ROC_AUC": 0.7443974575174656
+        },
+        {
+          "round": 276,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034455536817550314,
+          "val_ROC_AUC": 0.7445763502283426
+        },
+        {
+          "round": 277,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03447480812889277,
+          "val_ROC_AUC": 0.7447620350794095
+        },
+        {
+          "round": 278,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03448433282654599,
+          "val_ROC_AUC": 0.7449878650397193
+        },
+        {
+          "round": 279,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03449636978891888,
+          "val_ROC_AUC": 0.7451409438697482
+        },
+        {
+          "round": 280,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03450126624278969,
+          "val_ROC_AUC": 0.7452872841042475
+        },
+        {
+          "round": 281,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034500552527732244,
+          "val_ROC_AUC": 0.7454051185000898
+        },
+        {
+          "round": 282,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03451949402388195,
+          "val_ROC_AUC": 0.7455802242648499
+        },
+        {
+          "round": 283,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03452633754155185,
+          "val_ROC_AUC": 0.7456288213987595
+        },
+        {
+          "round": 284,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03454329392876587,
+          "val_ROC_AUC": 0.7457795857608362
+        },
+        {
+          "round": 285,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0345667884888075,
+          "val_ROC_AUC": 0.7459252392850642
+        },
+        {
+          "round": 286,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03457712925146584,
+          "val_ROC_AUC": 0.7460682610892264
+        },
+        {
+          "round": 287,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0346028630669846,
+          "val_ROC_AUC": 0.7461974456144875
+        },
+        {
+          "round": 288,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0346181065035277,
+          "val_ROC_AUC": 0.746345678652737
+        },
+        {
+          "round": 289,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03463000268527595,
+          "val_ROC_AUC": 0.7464570408377362
+        },
+        {
+          "round": 290,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03463490054695454,
+          "val_ROC_AUC": 0.7466372761809763
+        },
+        {
+          "round": 291,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034646172735565015,
+          "val_ROC_AUC": 0.7467125987935799
+        },
+        {
+          "round": 292,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03465697584932214,
+          "val_ROC_AUC": 0.7468204912845757
+        },
+        {
+          "round": 293,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03466763651443841,
+          "val_ROC_AUC": 0.7469797812952277
+        },
+        {
+          "round": 294,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03468967318336317,
+          "val_ROC_AUC": 0.7471613887203943
+        },
+        {
+          "round": 295,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03470702631890725,
+          "val_ROC_AUC": 0.7472847007350102
+        },
+        {
+          "round": 296,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034716711443723125,
+          "val_ROC_AUC": 0.7473933080472244
+        },
+        {
+          "round": 297,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03472928234274834,
+          "val_ROC_AUC": 0.7475132454096095
+        },
+        {
+          "round": 298,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034736215776011416,
+          "val_ROC_AUC": 0.7476450201578245
+        },
+        {
+          "round": 299,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034744765424572874,
+          "val_ROC_AUC": 0.7477361357680554
+        },
+        {
+          "round": 300,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03475403376309467,
+          "val_ROC_AUC": 0.7479053181547428
+        },
+        {
+          "round": 301,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03475570410551351,
+          "val_ROC_AUC": 0.7479380259106361
+        },
+        {
+          "round": 302,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03477563450956837,
+          "val_ROC_AUC": 0.7480794922424094
+        },
+        {
+          "round": 303,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03478300195865434,
+          "val_ROC_AUC": 0.7481748847324013
+        },
+        {
+          "round": 304,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03477898810016652,
+          "val_ROC_AUC": 0.7482903765493448
+        },
+        {
+          "round": 305,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034791259440033154,
+          "val_ROC_AUC": 0.7484207377185215
+        },
+        {
+          "round": 306,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03479322994514447,
+          "val_ROC_AUC": 0.7484895586707184
+        },
+        {
+          "round": 307,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03481662190269333,
+          "val_ROC_AUC": 0.7485951688205587
+        },
+        {
+          "round": 308,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034819497515967815,
+          "val_ROC_AUC": 0.7486825055163717
+        },
+        {
+          "round": 309,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034834598106574646,
+          "val_ROC_AUC": 0.7488353915856226
+        },
+        {
+          "round": 310,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034845634545455646,
+          "val_ROC_AUC": 0.7489941059911737
+        },
+        {
+          "round": 311,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03484932265396414,
+          "val_ROC_AUC": 0.7490914501840423
+        },
+        {
+          "round": 312,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03485476050851624,
+          "val_ROC_AUC": 0.7492228675216481
+        },
+        {
+          "round": 313,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03485352567586645,
+          "val_ROC_AUC": 0.7492982048590334
+        },
+        {
+          "round": 314,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03485935785197142,
+          "val_ROC_AUC": 0.749400271690962
+        },
+        {
+          "round": 315,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034869452993811806,
+          "val_ROC_AUC": 0.7495432238870655
+        },
+        {
+          "round": 316,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03487404686038649,
+          "val_ROC_AUC": 0.7496001418612236
+        },
+        {
+          "round": 317,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034875550756150224,
+          "val_ROC_AUC": 0.7496899951560823
+        },
+        {
+          "round": 318,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034871364529609206,
+          "val_ROC_AUC": 0.7497422052159621
+        },
+        {
+          "round": 319,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03488458696518677,
+          "val_ROC_AUC": 0.7498479813542499
+        },
+        {
+          "round": 320,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034878424817166444,
+          "val_ROC_AUC": 0.7499483494818229
+        },
+        {
+          "round": 321,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03489317921278274,
+          "val_ROC_AUC": 0.7500924408405795
+        },
+        {
+          "round": 322,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03490167146897198,
+          "val_ROC_AUC": 0.7501320023130222
+        },
+        {
+          "round": 323,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0349142986477627,
+          "val_ROC_AUC": 0.7502521083410881
+        },
+        {
+          "round": 324,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03491867044434074,
+          "val_ROC_AUC": 0.7503319675250563
+        },
+        {
+          "round": 325,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03492266471408467,
+          "val_ROC_AUC": 0.7504623206625338
+        },
+        {
+          "round": 326,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034917884161152546,
+          "val_ROC_AUC": 0.750523192909873
+        },
+        {
+          "round": 327,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03492056988683588,
+          "val_ROC_AUC": 0.7506019289945863
+        },
+        {
+          "round": 328,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03493500736005804,
+          "val_ROC_AUC": 0.7506824789046754
+        },
+        {
+          "round": 329,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034958130627465285,
+          "val_ROC_AUC": 0.7508282783381033
+        },
+        {
+          "round": 330,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034959389557745114,
+          "val_ROC_AUC": 0.7508783626749596
+        },
+        {
+          "round": 331,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034959129968740524,
+          "val_ROC_AUC": 0.7509248367630785
+        },
+        {
+          "round": 332,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03497707045132044,
+          "val_ROC_AUC": 0.7510369057375968
+        },
+        {
+          "round": 333,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03497990469064162,
+          "val_ROC_AUC": 0.7511366179430781
+        },
+        {
+          "round": 334,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034982291553410046,
+          "val_ROC_AUC": 0.751244119558052
+        },
+        {
+          "round": 335,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03499219138198651,
+          "val_ROC_AUC": 0.7513260094232712
+        },
+        {
+          "round": 336,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034999657130430024,
+          "val_ROC_AUC": 0.7514216897158136
+        },
+        {
+          "round": 337,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035005608649207404,
+          "val_ROC_AUC": 0.7514731073147173
+        },
+        {
+          "round": 338,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035012986342796065,
+          "val_ROC_AUC": 0.7515483576420292
+        },
+        {
+          "round": 339,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03500568475143071,
+          "val_ROC_AUC": 0.7515972532874213
+        },
+        {
+          "round": 340,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03499819775721592,
+          "val_ROC_AUC": 0.7516661920378716
+        },
+        {
+          "round": 341,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034990131723859855,
+          "val_ROC_AUC": 0.7517658707779399
+        },
+        {
+          "round": 342,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03498517692155642,
+          "val_ROC_AUC": 0.7518072862342541
+        },
+        {
+          "round": 343,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03498048635916285,
+          "val_ROC_AUC": 0.7518852084401271
+        },
+        {
+          "round": 344,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03498110026071735,
+          "val_ROC_AUC": 0.7519586489579124
+        },
+        {
+          "round": 345,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034979132405501726,
+          "val_ROC_AUC": 0.7519906606332186
+        },
+        {
+          "round": 346,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034983220205012905,
+          "val_ROC_AUC": 0.7520775917282281
+        },
+        {
+          "round": 347,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034975127317407644,
+          "val_ROC_AUC": 0.7520761286203788
+        },
+        {
+          "round": 348,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034972934333811226,
+          "val_ROC_AUC": 0.7521388561902058
+        },
+        {
+          "round": 349,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034968939884165946,
+          "val_ROC_AUC": 0.7521858871427946
+        },
+        {
+          "round": 350,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03497052165639223,
+          "val_ROC_AUC": 0.7522592245871084
+        },
+        {
+          "round": 351,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03498387925745574,
+          "val_ROC_AUC": 0.7523657543664934
+        },
+        {
+          "round": 352,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03499337005141719,
+          "val_ROC_AUC": 0.752429702754581
+        },
+        {
+          "round": 353,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.034996542086340655,
+          "val_ROC_AUC": 0.7524826343287616
+        },
+        {
+          "round": 354,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03500820592052505,
+          "val_ROC_AUC": 0.7525409056442149
+        },
+        {
+          "round": 355,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03500505235031995,
+          "val_ROC_AUC": 0.7525765878060013
+        },
+        {
+          "round": 356,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03499800617870618,
+          "val_ROC_AUC": 0.7525851348724407
+        },
+        {
+          "round": 357,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03500037423475679,
+          "val_ROC_AUC": 0.7526381949538066
+        },
+        {
+          "round": 358,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03500336728128301,
+          "val_ROC_AUC": 0.7527102446490345
+        },
+        {
+          "round": 359,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035010854059485653,
+          "val_ROC_AUC": 0.75280717922525
+        },
+        {
+          "round": 360,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03502335447234968,
+          "val_ROC_AUC": 0.752920792963225
+        },
+        {
+          "round": 361,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03503473810684502,
+          "val_ROC_AUC": 0.7529899900666623
+        },
+        {
+          "round": 362,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035064577679869875,
+          "val_ROC_AUC": 0.7530966898503445
+        },
+        {
+          "round": 363,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03507105017234253,
+          "val_ROC_AUC": 0.7531583786537571
+        },
+        {
+          "round": 364,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03506911410237869,
+          "val_ROC_AUC": 0.7531623208793896
+        },
+        {
+          "round": 365,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03506822945721957,
+          "val_ROC_AUC": 0.7532358189576852
+        },
+        {
+          "round": 366,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03507779485636554,
+          "val_ROC_AUC": 0.7532723498023413
+        },
+        {
+          "round": 367,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03507144063066948,
+          "val_ROC_AUC": 0.7532788313835
+        },
+        {
+          "round": 368,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03506839431504813,
+          "val_ROC_AUC": 0.7533183754539282
+        },
+        {
+          "round": 369,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035068386562824384,
+          "val_ROC_AUC": 0.7533659820116178
+        },
+        {
+          "round": 370,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035067375792777966,
+          "val_ROC_AUC": 0.7533635243116987
+        },
+        {
+          "round": 371,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03506341338400788,
+          "val_ROC_AUC": 0.7533838458489917
+        },
+        {
+          "round": 372,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03506689771219877,
+          "val_ROC_AUC": 0.7534219388591191
+        },
+        {
+          "round": 373,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03505854388319943,
+          "val_ROC_AUC": 0.7535085473475488
+        },
+        {
+          "round": 374,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035060335341184225,
+          "val_ROC_AUC": 0.7535340935050943
+        },
+        {
+          "round": 375,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035053255610213656,
+          "val_ROC_AUC": 0.7535584402622435
+        },
+        {
+          "round": 376,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03505329452938744,
+          "val_ROC_AUC": 0.7535696190487486
+        },
+        {
+          "round": 377,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035062459819646334,
+          "val_ROC_AUC": 0.753663832217592
+        },
+        {
+          "round": 378,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03505779004168021,
+          "val_ROC_AUC": 0.7537006990549929
+        },
+        {
+          "round": 379,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03505304449981996,
+          "val_ROC_AUC": 0.7537467006114827
+        },
+        {
+          "round": 380,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035057364991788686,
+          "val_ROC_AUC": 0.7537990913845918
+        },
+        {
+          "round": 381,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035058872008064075,
+          "val_ROC_AUC": 0.7538425080725938
+        },
+        {
+          "round": 382,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0350536293301016,
+          "val_ROC_AUC": 0.7538736335837679
+        },
+        {
+          "round": 383,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035054971160616274,
+          "val_ROC_AUC": 0.75391690436257
+        },
+        {
+          "round": 384,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03505637757167259,
+          "val_ROC_AUC": 0.7539328566555625
+        },
+        {
+          "round": 385,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03506176489331056,
+          "val_ROC_AUC": 0.7540371027551753
+        },
+        {
+          "round": 386,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03505833873520364,
+          "val_ROC_AUC": 0.7540297309940349
+        },
+        {
+          "round": 387,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035053589255419,
+          "val_ROC_AUC": 0.7540414251478977
+        },
+        {
+          "round": 388,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03504581951039471,
+          "val_ROC_AUC": 0.7540294338211689
+        },
+        {
+          "round": 389,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035051888424579764,
+          "val_ROC_AUC": 0.7540966497721662
+        },
+        {
+          "round": 390,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035048025435992634,
+          "val_ROC_AUC": 0.7540859167449601
+        },
+        {
+          "round": 391,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035042289865097984,
+          "val_ROC_AUC": 0.7541178909390038
+        },
+        {
+          "round": 392,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03504109060326557,
+          "val_ROC_AUC": 0.7541483243854404
+        },
+        {
+          "round": 393,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035035263670935256,
+          "val_ROC_AUC": 0.7541065207303373
+        },
+        {
+          "round": 394,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035037836758913754,
+          "val_ROC_AUC": 0.7541755183799141
+        },
+        {
+          "round": 395,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03503580972598032,
+          "val_ROC_AUC": 0.7542081699139138
+        },
+        {
+          "round": 396,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03503759739827225,
+          "val_ROC_AUC": 0.7542175000710136
+        },
+        {
+          "round": 397,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03503692579607648,
+          "val_ROC_AUC": 0.7543050067711239
+        },
+        {
+          "round": 398,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.035036808856460086,
+          "val_ROC_AUC": 0.7543277351409082
+        },
+        {
+          "round": 399,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03504540180384963,
+          "val_ROC_AUC": 0.7543819651731071
+        }
+      ],
+      "trainer": {
+        "schedule": {
+          "base_lambda": 0.05,
+          "cold_rounds": 30,
+          "ramp_rounds": 30,
+          "nnz_gate": 5000,
+          "snapshot_nnz": 1915831,
+          "g_nnz": 1.0,
+          "gate_note": "g_NNZ = 0 代表訓練快照的邊數低於閾值，拓撲統計全是雜訊，力場整輪關閉。",
+          "first_round_with_lambda": 30,
+          "tracking_bias_at_lambda_onset": 0.17647058823529416
+        },
+        "objective": {
+          "rounds": 400,
+          "clip_events": 0,
+          "max_abs_topological_gradient": 2.2134404948683897,
+          "clip_bound": 5.0,
+          "prior_center_mu": -4.467895865096103,
+          "use_topology": true,
+          "spectral_bound": {
+            "estimated_lambda_max_of_symmetric_part": 1.992155564871216,
+            "rayleigh_quotient": 1.9924291866162238,
+            "theorem2_bound": 2.0,
+            "within_bound": true,
+            "iterations": 50,
+            "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
+          },
+          "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
+        },
+        "ema_cache": {
+          "updates": 400,
+          "rho_init": 0.1,
+          "rho_final": 0.85,
+          "identity_assertions": "每次更新前後皆檢查"
+        },
+        "incremental_refresh": true,
+        "trees": 400,
+        "threshold": {
+          "value": -0.925466078791084,
+          "selected_on": "validation",
+          "rule": "F1 最大化；測試集直接套用，不重新選"
+        },
+        "notes": [
+          "增量刷新已校準：逐樹貢獻累積等同全量推論。"
+        ]
+      },
+      "derivative_check": null,
+      "elapsed_seconds": 369.01
+    },
+    "wo_mu": {
+      "arm": "wo_mu",
+      "settings": {
+        "use_phi": true,
+        "use_topology": true,
+        "operator": "signed",
+        "centre_mu": false
+      },
+      "X_aug_shape": [
+        3700550,
+        24
+      ],
+      "mu": -4.467895865096103,
+      "prior_center_mu": 0.0,
+      "best_round": 33,
+      "val": {
+        "n": 162639,
+        "n_positive": 2330,
+        "positive_rate": 0.01432620712129317,
+        "AP": 0.02507812815059961,
+        "ROC_AUC": 0.6657675679295005,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.017167381974248927,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1627,
+          "hits": 40,
+          "recall": 0.017167381974248927,
+          "precision": 0.024585125998770743
+        },
+        "Recall@5%": 0.11502145922746781,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8132,
+          "hits": 268,
+          "recall": 0.11502145922746781,
+          "precision": 0.03295622233152976
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -1.16872944960787,
+          "TP": 1002,
+          "FP": 31183,
+          "FN": 1328,
+          "TN": 129126,
+          "precision": 0.03113251514680752,
+          "recall": 0.43004291845493564,
+          "f1": 0.05806171229900043,
+          "alerts": 32185,
+          "alert_rate": 0.19789226446301317
+        },
+        "Precision": 0.03113251514680752,
+        "Recall": 0.43004291845493564,
+        "F1": 0.05806171229900043,
+        "alerts": 32185,
+        "alert_rate": 0.19789226446301317
+      },
+      "test": {
+        "n": 161891,
+        "n_positive": 2366,
+        "positive_rate": 0.014614771667356431,
+        "AP": 0.02546331547454112,
+        "ROC_AUC": 0.6659114594614215,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.01775147928994083,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1619,
+          "hits": 42,
+          "recall": 0.01775147928994083,
+          "precision": 0.025941939468807906
+        },
+        "Recall@5%": 0.11665257819103973,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8095,
+          "hits": 276,
+          "recall": 0.11665257819103973,
+          "precision": 0.03409512044471896
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -1.16872944960787,
+          "TP": 986,
+          "FP": 29446,
+          "FN": 1380,
+          "TN": 130079,
+          "precision": 0.03240010515247108,
+          "recall": 0.4167371090448014,
+          "f1": 0.060125617415696074,
+          "alerts": 30432,
+          "alert_rate": 0.1879783310993199
+        },
+        "Precision": 0.03240010515247108,
+        "Recall": 0.4167371090448014,
+        "F1": 0.060125617415696074,
+        "alerts": 30432,
+        "alert_rate": 0.1879783310993199
+      },
+      "history": [
+        {
+          "round": 0,
+          "lambda": 0.0,
+          "rho": 0.1,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 1,
+          "lambda": 0.0,
+          "rho": 0.1375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 2,
+          "lambda": 0.0,
+          "rho": 0.17500000000000002,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 3,
+          "lambda": 0.0,
+          "rho": 0.2125,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 4,
+          "lambda": 0.0,
+          "rho": 0.25,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 5,
+          "lambda": 0.0,
+          "rho": 0.2875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 6,
+          "lambda": 0.0,
+          "rho": 0.32499999999999996,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 7,
+          "lambda": 0.0,
+          "rho": 0.36249999999999993,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 8,
+          "lambda": 0.0,
+          "rho": 0.4,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 9,
+          "lambda": 0.0,
+          "rho": 0.4375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 10,
+          "lambda": 0.0,
+          "rho": 0.475,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 11,
+          "lambda": 0.0,
+          "rho": 0.5125000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 12,
+          "lambda": 0.0,
+          "rho": 0.5499999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 13,
+          "lambda": 0.0,
+          "rho": 0.5875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 14,
+          "lambda": 0.0,
+          "rho": 0.6249999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 15,
+          "lambda": 0.0,
+          "rho": 0.6625,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 16,
+          "lambda": 0.0,
+          "rho": 0.7000000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 17,
+          "lambda": 0.0,
+          "rho": 0.7374999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 18,
+          "lambda": 0.0,
+          "rho": 0.775,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 19,
+          "lambda": 0.0,
+          "rho": 0.8124999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 20,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 21,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 22,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 23,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 24,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 25,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 26,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 27,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 28,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 29,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 30,
+          "lambda": 0.0016666666666666668,
+          "rho": 0.85,
+          "val_AP": 0.029356465769564244,
+          "val_ROC_AUC": 0.7270818880179285
+        },
+        {
+          "round": 31,
+          "lambda": 0.0033333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.02949098562479281,
+          "val_ROC_AUC": 0.7289124916132329
+        },
+        {
+          "round": 32,
+          "lambda": 0.005000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.02970432737364694,
+          "val_ROC_AUC": 0.7315458220346291
+        },
+        {
+          "round": 33,
+          "lambda": 0.006666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.029783747843951054,
+          "val_ROC_AUC": 0.7322893217730768
+        },
+        {
+          "round": 34,
+          "lambda": 0.008333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.029629367159117695,
+          "val_ROC_AUC": 0.7303649949425729
+        },
+        {
+          "round": 35,
+          "lambda": 0.010000000000000002,
+          "rho": 0.85,
+          "val_AP": 0.029610405896532112,
+          "val_ROC_AUC": 0.7285140443762619
+        },
+        {
+          "round": 36,
+          "lambda": 0.011666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.029238734475064886,
+          "val_ROC_AUC": 0.7225747876345139
+        },
+        {
+          "round": 37,
+          "lambda": 0.013333333333333334,
+          "rho": 0.85,
+          "val_AP": 0.029095432141623197,
+          "val_ROC_AUC": 0.7197120866121295
+        },
+        {
+          "round": 38,
+          "lambda": 0.015000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.029053232395696522,
+          "val_ROC_AUC": 0.7174395829492062
+        },
+        {
+          "round": 39,
+          "lambda": 0.016666666666666666,
+          "rho": 0.85,
+          "val_AP": 0.029001545656017903,
+          "val_ROC_AUC": 0.715902541971183
+        },
+        {
+          "round": 40,
+          "lambda": 0.018333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.028982070989982612,
+          "val_ROC_AUC": 0.714756348904183
+        },
+        {
+          "round": 41,
+          "lambda": 0.020000000000000004,
+          "rho": 0.85,
+          "val_AP": 0.028840459076590743,
+          "val_ROC_AUC": 0.7126340955745953
+        },
+        {
+          "round": 42,
+          "lambda": 0.021666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.02876519070716625,
+          "val_ROC_AUC": 0.7114326457565308
+        },
+        {
+          "round": 43,
+          "lambda": 0.023333333333333334,
+          "rho": 0.85,
+          "val_AP": 0.02940312885965876,
+          "val_ROC_AUC": 0.7114618396440758
+        },
+        {
+          "round": 44,
+          "lambda": 0.025,
+          "rho": 0.85,
+          "val_AP": 0.029253991177477925,
+          "val_ROC_AUC": 0.7098055373050067
+        },
+        {
+          "round": 45,
+          "lambda": 0.02666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.02917502641009886,
+          "val_ROC_AUC": 0.7078976460080568
+        },
+        {
+          "round": 46,
+          "lambda": 0.028333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.02918657430392403,
+          "val_ROC_AUC": 0.7069397828983548
+        },
+        {
+          "round": 47,
+          "lambda": 0.030000000000000002,
+          "rho": 0.85,
+          "val_AP": 0.029065538507266956,
+          "val_ROC_AUC": 0.7055038208532732
+        },
+        {
+          "round": 48,
+          "lambda": 0.03166666666666667,
+          "rho": 0.85,
+          "val_AP": 0.02880621246684226,
+          "val_ROC_AUC": 0.7035213953888463
+        },
+        {
+          "round": 49,
+          "lambda": 0.03333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.02883892913795975,
+          "val_ROC_AUC": 0.7029052369007205
+        },
+        {
+          "round": 50,
+          "lambda": 0.035,
+          "rho": 0.85,
+          "val_AP": 0.028684168160534224,
+          "val_ROC_AUC": 0.7016416083455993
+        },
+        {
+          "round": 51,
+          "lambda": 0.03666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.028481731763348818,
+          "val_ROC_AUC": 0.6998992383191721
+        },
+        {
+          "round": 52,
+          "lambda": 0.03833333333333334,
+          "rho": 0.85,
+          "val_AP": 0.02846288108071378,
+          "val_ROC_AUC": 0.698178879164078
+        },
+        {
+          "round": 53,
+          "lambda": 0.04000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.0285688354714127,
+          "val_ROC_AUC": 0.6966437256353388
+        },
+        {
+          "round": 54,
+          "lambda": 0.041666666666666664,
+          "rho": 0.85,
+          "val_AP": 0.028423617846668827,
+          "val_ROC_AUC": 0.6937045588218482
+        },
+        {
+          "round": 55,
+          "lambda": 0.043333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.028210439546419382,
+          "val_ROC_AUC": 0.690954257412261
+        },
+        {
+          "round": 56,
+          "lambda": 0.045000000000000005,
+          "rho": 0.85,
+          "val_AP": 0.02804730228538276,
+          "val_ROC_AUC": 0.6884087014142778
+        },
+        {
+          "round": 57,
+          "lambda": 0.04666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.02791701299715051,
+          "val_ROC_AUC": 0.6866546974717309
+        },
+        {
+          "round": 58,
+          "lambda": 0.04833333333333334,
+          "rho": 0.85,
+          "val_AP": 0.02771283709900065,
+          "val_ROC_AUC": 0.6846385803682732
+        },
+        {
+          "round": 59,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.027480028046891054,
+          "val_ROC_AUC": 0.6824156255956007
+        },
+        {
+          "round": 60,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.027194471662744774,
+          "val_ROC_AUC": 0.6803158155104799
+        },
+        {
+          "round": 61,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.02697925908133438,
+          "val_ROC_AUC": 0.6789711966404367
+        },
+        {
+          "round": 62,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.026845287234640237,
+          "val_ROC_AUC": 0.6775102279002646
+        },
+        {
+          "round": 63,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.02662712563663724,
+          "val_ROC_AUC": 0.6760960732568061
+        },
+        {
+          "round": 64,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.026414978862593985,
+          "val_ROC_AUC": 0.6749249364096919
+        },
+        {
+          "round": 65,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.026239687935725266,
+          "val_ROC_AUC": 0.6739377830320559
+        },
+        {
+          "round": 66,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.026091432855696407,
+          "val_ROC_AUC": 0.6730193783213251
+        },
+        {
+          "round": 67,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.025956326308366702,
+          "val_ROC_AUC": 0.6720923970945918
+        },
+        {
+          "round": 68,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.025858067830739927,
+          "val_ROC_AUC": 0.6712617199556961
+        },
+        {
+          "round": 69,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.025710155001208445,
+          "val_ROC_AUC": 0.670178706910905
+        },
+        {
+          "round": 70,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.025615913598053368,
+          "val_ROC_AUC": 0.6691676163927728
+        },
+        {
+          "round": 71,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.02544251466132339,
+          "val_ROC_AUC": 0.6678336140902988
+        },
+        {
+          "round": 72,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.025287464674194945,
+          "val_ROC_AUC": 0.6669438450640269
+        },
+        {
+          "round": 73,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.02507812815059961,
+          "val_ROC_AUC": 0.6657675679295005
+        }
+      ],
+      "trainer": {
+        "schedule": {
+          "base_lambda": 0.05,
+          "cold_rounds": 30,
+          "ramp_rounds": 30,
+          "nnz_gate": 5000,
+          "snapshot_nnz": 1915831,
+          "g_nnz": 1.0,
+          "gate_note": "g_NNZ = 0 代表訓練快照的邊數低於閾值，拓撲統計全是雜訊，力場整輪關閉。",
+          "first_round_with_lambda": 30,
+          "tracking_bias_at_lambda_onset": 0.17647058823529416
+        },
+        "objective": {
+          "rounds": 74,
+          "clip_events": 0,
+          "max_abs_topological_gradient": 2.0589022900843568,
+          "clip_bound": 5.0,
+          "prior_center_mu": 0.0,
+          "use_topology": true,
+          "spectral_bound": {
+            "estimated_lambda_max_of_symmetric_part": 1.992155564871216,
+            "rayleigh_quotient": 1.9924291866162238,
+            "theorem2_bound": 2.0,
+            "within_bound": true,
+            "iterations": 50,
+            "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
+          },
+          "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
+        },
+        "ema_cache": {
+          "updates": 74,
+          "rho_init": 0.1,
+          "rho_final": 0.85,
+          "identity_assertions": "每次更新前後皆檢查"
+        },
+        "incremental_refresh": true,
+        "trees": 74,
+        "threshold": {
+          "value": -1.16872944960787,
+          "selected_on": "validation",
+          "rule": "F1 最大化；測試集直接套用，不重新選"
+        },
+        "notes": [
+          "增量刷新已校準：逐樹貢獻累積等同全量推論。",
+          "第 73 輪早停（最佳輪次 33）。"
+        ]
+      },
+      "derivative_check": null,
+      "elapsed_seconds": 48.78
+    },
+    "full": {
+      "arm": "full",
+      "settings": {
+        "use_phi": true,
+        "use_topology": true,
+        "operator": "signed",
+        "centre_mu": true
+      },
+      "X_aug_shape": [
+        3700550,
+        24
+      ],
+      "mu": -4.467895865096103,
+      "prior_center_mu": -4.467895865096103,
+      "best_round": 46,
+      "val": {
+        "n": 162639,
+        "n_positive": 2330,
+        "positive_rate": 0.01432620712129317,
+        "AP": 0.030873104053806437,
+        "ROC_AUC": 0.7205133971819498,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.032188841201716736,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1627,
+          "hits": 75,
+          "recall": 0.032188841201716736,
+          "precision": 0.046097111247695145
+        },
+        "Recall@5%": 0.1351931330472103,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8132,
+          "hits": 315,
+          "recall": 0.1351931330472103,
+          "precision": 0.038735858337432365
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -1.1819901762436666,
+          "TP": 602,
+          "FP": 14743,
+          "FN": 1728,
+          "TN": 145566,
+          "precision": 0.03923101987618117,
+          "recall": 0.25836909871244634,
+          "f1": 0.06811881188118812,
+          "alerts": 15345,
+          "alert_rate": 0.09435006363787284
+        },
+        "Precision": 0.03923101987618117,
+        "Recall": 0.25836909871244634,
+        "F1": 0.06811881188118812,
+        "alerts": 15345,
+        "alert_rate": 0.09435006363787284
+      },
+      "test": {
+        "n": 161891,
+        "n_positive": 2366,
+        "positive_rate": 0.014614771667356431,
+        "AP": 0.032964186701389994,
+        "ROC_AUC": 0.7173441653641285,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.032121724429416736,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 1619,
+          "hits": 76,
+          "recall": 0.032121724429416736,
+          "precision": 0.04694255713403336
+        },
+        "Recall@5%": 0.15004226542688082,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 8095,
+          "hits": 355,
+          "recall": 0.15004226542688082,
+          "precision": 0.043854231006794316
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -1.1819901762436666,
+          "TP": 575,
+          "FP": 12389,
+          "FN": 1791,
+          "TN": 147136,
+          "precision": 0.04435359456957729,
+          "recall": 0.24302620456466612,
+          "f1": 0.07501630789302022,
+          "alerts": 12964,
+          "alert_rate": 0.08007857138445003
+        },
+        "Precision": 0.04435359456957729,
+        "Recall": 0.24302620456466612,
+        "F1": 0.07501630789302022,
+        "alerts": 12964,
+        "alert_rate": 0.08007857138445003
+      },
+      "history": [
+        {
+          "round": 0,
+          "lambda": 0.0,
+          "rho": 0.1,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 1,
+          "lambda": 0.0,
+          "rho": 0.1375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 2,
+          "lambda": 0.0,
+          "rho": 0.17500000000000002,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 3,
+          "lambda": 0.0,
+          "rho": 0.2125,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 4,
+          "lambda": 0.0,
+          "rho": 0.25,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 5,
+          "lambda": 0.0,
+          "rho": 0.2875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 6,
+          "lambda": 0.0,
+          "rho": 0.32499999999999996,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 7,
+          "lambda": 0.0,
+          "rho": 0.36249999999999993,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 8,
+          "lambda": 0.0,
+          "rho": 0.4,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 9,
+          "lambda": 0.0,
+          "rho": 0.4375,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 10,
+          "lambda": 0.0,
+          "rho": 0.475,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 11,
+          "lambda": 0.0,
+          "rho": 0.5125000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 12,
+          "lambda": 0.0,
+          "rho": 0.5499999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 13,
+          "lambda": 0.0,
+          "rho": 0.5875,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 14,
+          "lambda": 0.0,
+          "rho": 0.6249999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 15,
+          "lambda": 0.0,
+          "rho": 0.6625,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 16,
+          "lambda": 0.0,
+          "rho": 0.7000000000000001,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 17,
+          "lambda": 0.0,
+          "rho": 0.7374999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 18,
+          "lambda": 0.0,
+          "rho": 0.775,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 19,
+          "lambda": 0.0,
+          "rho": 0.8124999999999999,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 20,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 21,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 22,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 23,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 24,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 25,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 26,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 27,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 28,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 29,
+          "lambda": 0.0,
+          "rho": 0.85,
+          "val_AP": 0.015046512141643664,
+          "val_ROC_AUC": 0.5
+        },
+        {
+          "round": 30,
+          "lambda": 0.0016666666666666668,
+          "rho": 0.85,
+          "val_AP": 0.02907556015864291,
+          "val_ROC_AUC": 0.7328371719991303
+        },
+        {
+          "round": 31,
+          "lambda": 0.0033333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.030904113422143508,
+          "val_ROC_AUC": 0.737339221782439
+        },
+        {
+          "round": 32,
+          "lambda": 0.005000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.031077352502337653,
+          "val_ROC_AUC": 0.7379903288705019
+        },
+        {
+          "round": 33,
+          "lambda": 0.006666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03095273707316544,
+          "val_ROC_AUC": 0.7386344443645142
+        },
+        {
+          "round": 34,
+          "lambda": 0.008333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.03155052576191823,
+          "val_ROC_AUC": 0.739649542700488
+        },
+        {
+          "round": 35,
+          "lambda": 0.010000000000000002,
+          "rho": 0.85,
+          "val_AP": 0.03182087105989293,
+          "val_ROC_AUC": 0.7400966513249613
+        },
+        {
+          "round": 36,
+          "lambda": 0.011666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03140970569030047,
+          "val_ROC_AUC": 0.7398584204212696
+        },
+        {
+          "round": 37,
+          "lambda": 0.013333333333333334,
+          "rho": 0.85,
+          "val_AP": 0.03152893866399072,
+          "val_ROC_AUC": 0.7395856545501436
+        },
+        {
+          "round": 38,
+          "lambda": 0.015000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.030836353081583466,
+          "val_ROC_AUC": 0.7385345273507063
+        },
+        {
+          "round": 39,
+          "lambda": 0.016666666666666666,
+          "rho": 0.85,
+          "val_AP": 0.031024123038580095,
+          "val_ROC_AUC": 0.7386129140565095
+        },
+        {
+          "round": 40,
+          "lambda": 0.018333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.031059978906025354,
+          "val_ROC_AUC": 0.7381937182635777
+        },
+        {
+          "round": 41,
+          "lambda": 0.020000000000000004,
+          "rho": 0.85,
+          "val_AP": 0.0313572184028484,
+          "val_ROC_AUC": 0.738485563435872
+        },
+        {
+          "round": 42,
+          "lambda": 0.021666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.031738333657147864,
+          "val_ROC_AUC": 0.7380490941354487
+        },
+        {
+          "round": 43,
+          "lambda": 0.023333333333333334,
+          "rho": 0.85,
+          "val_AP": 0.031886584305073414,
+          "val_ROC_AUC": 0.7377542839275769
+        },
+        {
+          "round": 44,
+          "lambda": 0.025,
+          "rho": 0.85,
+          "val_AP": 0.03189409494172271,
+          "val_ROC_AUC": 0.7369706190006388
+        },
+        {
+          "round": 45,
+          "lambda": 0.02666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.031998004744249624,
+          "val_ROC_AUC": 0.7369150222409795
+        },
+        {
+          "round": 46,
+          "lambda": 0.028333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.03207965627531141,
+          "val_ROC_AUC": 0.7368273897109169
+        },
+        {
+          "round": 47,
+          "lambda": 0.030000000000000002,
+          "rho": 0.85,
+          "val_AP": 0.03189201676166045,
+          "val_ROC_AUC": 0.736166276464415
+        },
+        {
+          "round": 48,
+          "lambda": 0.03166666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03198412412579598,
+          "val_ROC_AUC": 0.735855700031246
+        },
+        {
+          "round": 49,
+          "lambda": 0.03333333333333333,
+          "rho": 0.85,
+          "val_AP": 0.032012747552425835,
+          "val_ROC_AUC": 0.7357378335086073
+        },
+        {
+          "round": 50,
+          "lambda": 0.035,
+          "rho": 0.85,
+          "val_AP": 0.03203795852904025,
+          "val_ROC_AUC": 0.7354887437477573
+        },
+        {
+          "round": 51,
+          "lambda": 0.03666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.031990953355903205,
+          "val_ROC_AUC": 0.7347748809789206
+        },
+        {
+          "round": 52,
+          "lambda": 0.03833333333333334,
+          "rho": 0.85,
+          "val_AP": 0.031957624957373656,
+          "val_ROC_AUC": 0.7343584306884582
+        },
+        {
+          "round": 53,
+          "lambda": 0.04000000000000001,
+          "rho": 0.85,
+          "val_AP": 0.03191277811131737,
+          "val_ROC_AUC": 0.7341470002259852
+        },
+        {
+          "round": 54,
+          "lambda": 0.041666666666666664,
+          "rho": 0.85,
+          "val_AP": 0.03188691995481919,
+          "val_ROC_AUC": 0.7337077171536505
+        },
+        {
+          "round": 55,
+          "lambda": 0.043333333333333335,
+          "rho": 0.85,
+          "val_AP": 0.0318675586467317,
+          "val_ROC_AUC": 0.7333404476338976
+        },
+        {
+          "round": 56,
+          "lambda": 0.045000000000000005,
+          "rho": 0.85,
+          "val_AP": 0.031849715980852934,
+          "val_ROC_AUC": 0.7328987416656731
+        },
+        {
+          "round": 57,
+          "lambda": 0.04666666666666667,
+          "rho": 0.85,
+          "val_AP": 0.03182011711769832,
+          "val_ROC_AUC": 0.7325639095012778
+        },
+        {
+          "round": 58,
+          "lambda": 0.04833333333333334,
+          "rho": 0.85,
+          "val_AP": 0.03178242302799388,
+          "val_ROC_AUC": 0.7320875494287494
+        },
+        {
+          "round": 59,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031729626792189075,
+          "val_ROC_AUC": 0.7317425170065204
+        },
+        {
+          "round": 60,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03160058538784879,
+          "val_ROC_AUC": 0.7311016074990582
+        },
+        {
+          "round": 61,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.0315244938869889,
+          "val_ROC_AUC": 0.7305809887487408
+        },
+        {
+          "round": 62,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03145654853292022,
+          "val_ROC_AUC": 0.7300590661859392
+        },
+        {
+          "round": 63,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031449897740297966,
+          "val_ROC_AUC": 0.7296067690838591
+        },
+        {
+          "round": 64,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03139042176023419,
+          "val_ROC_AUC": 0.7288884018704542
+        },
+        {
+          "round": 65,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03134314731535516,
+          "val_ROC_AUC": 0.7282718725855541
+        },
+        {
+          "round": 66,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03129574974271602,
+          "val_ROC_AUC": 0.7276359909217169
+        },
+        {
+          "round": 67,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03126410950495498,
+          "val_ROC_AUC": 0.7271118716892165
+        },
+        {
+          "round": 68,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03125089815348707,
+          "val_ROC_AUC": 0.7265091770059845
+        },
+        {
+          "round": 69,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031227417196276377,
+          "val_ROC_AUC": 0.7261831101025201
+        },
+        {
+          "round": 70,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03121190217361081,
+          "val_ROC_AUC": 0.7258155019127893
+        },
+        {
+          "round": 71,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031186523542554287,
+          "val_ROC_AUC": 0.7254604954589174
+        },
+        {
+          "round": 72,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03119723026186254,
+          "val_ROC_AUC": 0.7255435914176155
+        },
+        {
+          "round": 73,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031155070820362347,
+          "val_ROC_AUC": 0.7250838931048319
+        },
+        {
+          "round": 74,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031119491678838502,
+          "val_ROC_AUC": 0.724656367101336
+        },
+        {
+          "round": 75,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031093640469377008,
+          "val_ROC_AUC": 0.7242194694436284
+        },
+        {
+          "round": 76,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031073894404419107,
+          "val_ROC_AUC": 0.7238614176371881
+        },
+        {
+          "round": 77,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03104348778788238,
+          "val_ROC_AUC": 0.7233823308028215
+        },
+        {
+          "round": 78,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.031015797374608065,
+          "val_ROC_AUC": 0.722976740708134
+        },
+        {
+          "round": 79,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03099245144964989,
+          "val_ROC_AUC": 0.7226545330360784
+        },
+        {
+          "round": 80,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03097305756347213,
+          "val_ROC_AUC": 0.722317042379287
+        },
+        {
+          "round": 81,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.030951300240303493,
+          "val_ROC_AUC": 0.7219922257436463
+        },
+        {
+          "round": 82,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.030918202268137136,
+          "val_ROC_AUC": 0.7217020739212417
+        },
+        {
+          "round": 83,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.030935728433797657,
+          "val_ROC_AUC": 0.7214703754661363
+        },
+        {
+          "round": 84,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03090992467907239,
+          "val_ROC_AUC": 0.7211240874216176
+        },
+        {
+          "round": 85,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.03088977919198772,
+          "val_ROC_AUC": 0.7208128871931533
+        },
+        {
+          "round": 86,
+          "lambda": 0.05,
+          "rho": 0.85,
+          "val_AP": 0.030873104053806437,
+          "val_ROC_AUC": 0.7205133971819498
+        }
+      ],
+      "trainer": {
+        "schedule": {
+          "base_lambda": 0.05,
+          "cold_rounds": 30,
+          "ramp_rounds": 30,
+          "nnz_gate": 5000,
+          "snapshot_nnz": 1915831,
+          "g_nnz": 1.0,
+          "gate_note": "g_NNZ = 0 代表訓練快照的邊數低於閾值，拓撲統計全是雜訊，力場整輪關閉。",
+          "first_round_with_lambda": 30,
+          "tracking_bias_at_lambda_onset": 0.17647058823529416
+        },
+        "objective": {
+          "rounds": 87,
+          "clip_events": 0,
+          "max_abs_topological_gradient": 1.0107021174726978,
+          "clip_bound": 5.0,
+          "prior_center_mu": -4.467895865096103,
+          "use_topology": true,
+          "spectral_bound": {
+            "estimated_lambda_max_of_symmetric_part": 1.992155564871216,
+            "rayleigh_quotient": 1.9924291866162238,
+            "theorem2_bound": 2.0,
+            "within_bound": true,
+            "iterations": 50,
+            "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
+          },
+          "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
+        },
+        "ema_cache": {
+          "updates": 87,
+          "rho_init": 0.1,
+          "rho_final": 0.85,
+          "identity_assertions": "每次更新前後皆檢查"
+        },
+        "incremental_refresh": true,
+        "trees": 87,
+        "threshold": {
+          "value": -1.1819901762436666,
+          "selected_on": "validation",
+          "rule": "F1 最大化；測試集直接套用，不重新選"
+        },
+        "notes": [
+          "增量刷新已校準：逐樹貢獻累積等同全量推論。",
+          "第 86 輪早停（最佳輪次 46）。"
+        ]
+      },
+      "derivative_check": null,
+      "elapsed_seconds": 57.47
+    }
+  },
+  "direction_checks": {
+    "signs_are_a_precondition": {
+      "statement": "w/o signs 的測試 AP 應低於 vanilla —— 符號語義是 Laplacian 的前提而非增強",
+      "holds": false,
+      "status": "FAIL",
+      "detail": {
+        "wo_signs": 0.03461975964643811,
+        "vanilla": 0.01811952039512507
+      }
+    },
+    "laplacian_adds_over_descriptors": {
+      "statement": "Full > w/o Laplacian > vanilla",
+      "holds": false,
+      "status": "FAIL",
+      "detail": {
+        "full": 0.032964186701389994,
+        "wo_laplacian": 0.01811952039512507,
+        "vanilla": 0.01811952039512507
+      }
+    },
+    "corollary4_ap_auc_dissociation": {
+      "statement": "w/o μ 的 ROC-AUC 可能高於 Full，但 AP 與 Recall@1% 較低",
+      "holds": true,
+      "status": "PASS",
+      "detail": {
+        "wo_mu_AP": 0.02546331547454112,
+        "full_AP": 0.032964186701389994,
+        "wo_mu_AUC": 0.6659114594614215,
+        "full_AUC": 0.7173441653641285,
+        "wo_mu_R@1%": 0.01775147928994083,
+        "full_R@1%": 0.032121724429416736,
+        "note": "AUC 較高但 AP 較低即 Corollary 4 事先登記的可證偽預測。"
+      }
+    }
+  },
+  "operating_point_comparison": {
+    "note": "機制的證據在操作點：相同 precision 下的 recall 與警示總數，比 AP / ROC-AUC 更能區分『整體排序變好』與『名單頭部變好』。",
+    "rows": {
+      "vanilla": {
+        "AP": 0.01811952039512507,
+        "ROC_AUC": 0.5,
+        "precision": 0.014614771667356431,
+        "recall": 1.0,
+        "alerts": 161891,
+        "alert_rate": 1.0,
+        "Recall@1%": 0.012256973795435333,
+        "Recall@5%": 0.05959425190194421
+      },
+      "wo_laplacian": {
+        "AP": 0.01811952039512507,
+        "ROC_AUC": 0.5,
+        "precision": 0.014614771667356431,
+        "recall": 1.0,
+        "alerts": 161891,
+        "alert_rate": 1.0,
+        "Recall@1%": 0.012256973795435333,
+        "Recall@5%": 0.05959425190194421
+      },
+      "wo_signs": {
+        "AP": 0.03461975964643811,
+        "ROC_AUC": 0.7398198105825317,
+        "precision": 0.04374479228663254,
+        "recall": 0.3106508875739645,
+        "alerts": 16802,
+        "alert_rate": 0.1037858806233824,
+        "Recall@1%": 0.021132713440405747,
+        "Recall@5%": 0.14623837700760778
+      },
+      "wo_mu": {
+        "AP": 0.02546331547454112,
+        "ROC_AUC": 0.6659114594614215,
+        "precision": 0.03240010515247108,
+        "recall": 0.4167371090448014,
+        "alerts": 30432,
+        "alert_rate": 0.1879783310993199,
+        "Recall@1%": 0.01775147928994083,
+        "Recall@5%": 0.11665257819103973
+      },
+      "full": {
+        "AP": 0.032964186701389994,
+        "ROC_AUC": 0.7173441653641285,
+        "precision": 0.04435359456957729,
+        "recall": 0.24302620456466612,
+        "alerts": 12964,
+        "alert_rate": 0.08007857138445003,
+        "Recall@1%": 0.032121724429416736,
+        "Recall@5%": 0.15004226542688082
+      }
+    }
+  },
+  "acceptance_note": "初步實驗的 0.0275 / 0.0284 / 0.0232 / 0.0375 / 0.0388 產生於三個已被推翻的前提（切分點固定、特徵未標準化、-1 不視為缺失），不再是目標。本階段只要求方向性成立；方向不成立比數字不同更值得警覺。"
+}

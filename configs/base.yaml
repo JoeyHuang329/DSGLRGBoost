@@ -1,0 +1,187 @@
+# configs/base.yaml
+# ==========================================================================
+# 全資料集共用的預設與紀律。任何一項都可由 configs/<dataset>.yaml 覆寫，
+# 再由 CLI 參數覆寫。三層合併的實作見 common/config.py。
+#
+# 原則：凡是會出現在論文裡的數字，都必須在設定檔中具名。
+# 特別是 [SIGN] 標記的參數 —— 它們直接決定正負邊比例，是參數掃描的軸。
+# ==========================================================================
+
+paths:
+  raw_root: "data"
+  processed_root: "data/processed"
+  graph_root: "data/graph"
+  model_root: "data/model"
+  # 輸出佈局為 <root>/<dataset>/<protocol>/，protocol in {oot, random}
+
+# --------------------------------------------------------------------------
+# 切分：比例由人指定（可與他人論文對齊），切點由資料導出
+# --------------------------------------------------------------------------
+split:
+  protocol: "random"          # 靜態資料集只能 random；temporal 資料集兩者皆可
+  seed: 42
+  snapshot_policy: null       # null = 依協定自動：oot -> pit, random -> full
+
+  oot:
+    # 目標比例是對「可監督且已過暖機期」的節點而言。
+    # 切點取這個母體上 birth time 的分位數，因此不含任何硬編碼時間常數。
+    ratios: [0.70, 0.15, 0.15]
+    # 暖機期＝累積邊質量首次達此比例的時間步。理由：暖機期的目的是讓圖累積到
+    # 足以支撐拓撲統計的臨界質量，「累積了多少邊」是這件事的直接量度。
+    warmup_edge_fraction: 0.05
+    birth_time_source: "edge_min"     # Methodology Eq.(2)
+    explicit_cut_points: null         # 僅供重現舊實驗；設了就等於放棄資料導出
+
+  random:
+    ratios: [0.70, 0.15, 0.15]
+    stratify: true
+
+# --------------------------------------------------------------------------
+# 特徵正規化（train-fitted）
+# --------------------------------------------------------------------------
+features:
+  # [SIGN] 這是本版本最重要的一項變更。標準化＝置中，而置中是餘弦相似度
+  # 能夠取到負值的前提。未置中時 Amazon 與 Elliptic 的負邊比例分別為
+  # 0.00% 與 0.06%，符號機制形同不存在。詳見 docs/論文債.md 第 1 節。
+  normalize: "standard"       # none | standard | robust
+  nan_policy: "keep"          # 樹模型原生處理 NaN；graph layer 另行填補
+  # [SIGN] graph layer 的 NaN 填補值。標準化後填 0 即填訓練集平均，語義上中性。
+  nan_fill: "zero"            # zero | train_median | error
+
+# --------------------------------------------------------------------------
+# 圖建構
+# --------------------------------------------------------------------------
+graph_construction:
+  relations: null             # [SIGN] null = 全部關係；選子集會換掉整組邊
+  per_relation_max_nodes: 1000000
+
+# --------------------------------------------------------------------------
+# Phase 1 — Signed edge weights（§IV-A）
+# --------------------------------------------------------------------------
+signed_graph:
+  cosine_eps: 1.0e-8
+  temperature_tau: 1.0        # [SIGN] tanh(w / tau) 的溫度
+
+  # [SIGN] 餘弦位移：w = tanh(kappa (cos - theta_p))，theta_p 取訓練快照上
+  # 餘弦分佈的 quantile_p 分位數。啟用時 quantile_p 直接等於正邊比例的目標值
+  # —— 這是一個很強的先驗，只有在有理由相信同質邊佔比大致已知時才該開。
+  cos_shift:
+    enabled: false
+    quantile_p: 0.25
+    kappa: 2.0
+
+  # [SIGN] 同質覆寫：關鍵維度全部相等即判為 +1。
+  # critical_features 是 domain assumption，沒有跨資料集通用的理由，
+  # 因此 base 一律停用，只在確實有依據的資料集上於其 yaml 中開啟。
+  homophilic_override:
+    enabled: false
+    critical_features: null
+    delta: 1.0e-5
+
+  # [SIGN] 異質覆寫：判別維度上出現極值落差即判為 -1。
+  # threshold_mode = fixed 的門檻同樣是資料集特有的尺度常數，預設走 quantile。
+  heterophilic_override:
+    enabled: true
+    top_k: 3
+    profiling_metric: "mean_diff"   # mean_diff | cohen_d
+    threshold_mode: "quantile"      # quantile | fixed
+    quantile_p: 0.01
+    thresholds: null                # threshold_mode=fixed 時才用
+    pooled: true
+    bidirectional: true
+
+  nan_fill: "zero"
+  chunk_size: 1000000
+
+  # 退化偵測：若訓練快照的負邊比例低於此值，符號機制形同不存在，
+  # signed / unsigned 的 ablation 將毫無資訊量。預設為硬性失敗。
+  degeneracy:
+    min_negative_ratio: 0.01
+    on_violation: "error"           # error | warn
+
+# --------------------------------------------------------------------------
+# Phase 2 — Signed Laplacian（§IV-B）
+# --------------------------------------------------------------------------
+laplacian:
+  # 三種模式的性質矩陣（實測，見 docs/論文債.md 第 3 節）：
+  #
+  #   模式                Theorem 1  Theorem 2  Eq.(14)  unsigned 對照  受害者樞紐
+  #   row                    ✗         ✗ (7.13)    ✓          ✓            排除
+  #   symmetric_degree       ✓         ✓           ✗          ✗            納入
+  #   symmetrize_w           ✓         ✓           ✓          ✓            納入
+  #
+  # 只有 symmetrize_w 讓四項性質同時成立，因此為預設。
+  # 方法文件 §IV-B.5 也正是這麼主張的（「顯式對稱化才是正確的實作」）。
+  degree_mode: "symmetrize_w"   # row | symmetric_degree | symmetrize_w
+  true_zero_eps: 1.0e-7
+  degree_floor: 1.0
+  clip_bound: 3.0
+  eliminate_zeros: true
+  sort_indices: true
+  power_iterations: 50
+  spectral_bound_action: "error"    # error | warn —— 譜界違反時的處置
+  build_unsigned_control: false
+
+# --------------------------------------------------------------------------
+# Phase 3 — 七維拓撲描述子（§IV-C）
+# --------------------------------------------------------------------------
+descriptors:
+  # 整欄為零即 topological prior 靜默失效的形狀，預設硬性失敗
+  degeneracy_action: "error"        # error | warn
+  phi7_zero_denominator_value: 0.0
+
+# --------------------------------------------------------------------------
+# Phase 4 — 複合目標與訓練（§IV-D / §IV-E）
+# --------------------------------------------------------------------------
+model:
+  backbone: "xgboost"
+  learning_rate: 0.02
+  # 讀 operator.npz 的 spectral_bound 並斷言成立。θ_grad 是異常保險絲而非
+  # 常規計算的一部分，其論證依賴 Theorem 2；不要假設，要讀出來檢查。
+  require_spectral_bound: true
+  max_depth: 6
+  subsample: 0.8
+  colsample_bytree: 0.8
+  min_child_weight: 5
+  reg_alpha: 0.1
+  reg_lambda: 1.0
+  focal_gamma: 2.0
+  focal_alpha: 0.75
+  probability_clip_eps: 1.0e-6
+  hessian_floor: 1.0e-5
+  gradient_clip: 5.0
+
+regularization_schedule:
+  base_lambda: 0.05
+  cold_rounds: 30
+  ramp_rounds: 30
+  nnz_gate: 5000
+  prior_center_mu: null       # null = 由該次切分的 training split 實測推導
+
+ema_cache:
+  rho_init: 0.10
+  rho_final: 0.85
+  ramp_rounds: 20
+  incremental_refresh: true
+
+training:
+  backend: "xgboost"                # xgboost | stump（stump 僅供自我測試）
+  num_rounds: 300
+  early_stopping_rounds: 30
+  eval_every: 1
+  verbose_every: 20
+  seed: 42
+  nthread: 0
+  # 五個單因子 arm；每一個都只動一層
+  arms: ["vanilla", "wo_laplacian", "wo_signs", "wo_mu", "full"]
+
+evaluation:
+  # Recall@k% 一律採「取分數前 k% 節點」的讀法，定義寫死於 model/metrics.py
+  recall_k_percents: [1.0, 5.0]
+  # 門檻在驗證集上以 F1 最大化選定，再套用到測試集。
+  # 在測試集上選門檻再回報測試 F1 是一種安靜的洩漏。
+  threshold_selection: "f1_on_validation"
+  # 小測試段上點估計不足以支撐 arm 之間的比較。0 = 停用。
+  # Elliptic OOT 的測試段只有 5,317 個節點、145 個正例，務必開啟。
+  bootstrap_rounds: 1000
+  bootstrap_max_nodes: 300000
