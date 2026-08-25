@@ -342,6 +342,201 @@ def m14_unsigned_annihilates_constants() -> None:
           f"signed={bars['signed']:.3f}（不消滅）；L̃ 的核向量為 D̄^(1/2)1 而非 1")
 
 
+def m15_hessian_health() -> None:
+    """
+    focal loss 對難正例的二階項為負，且地板會把 ΣH 壓到接近 min_child_weight。
+
+    這是 DGraph-Fin OOT 上 vanilla 退化的機制假說，必須先確認它的兩個前提
+    在數值上成立，之後才談驗證。
+    """
+    p_base = 0.011341
+    f = np.log(p_base / (1 - p_base))
+    g1, h1 = focal_grad_hess(np.array([1.0]), np.array([f]))
+    g0, h0 = focal_grad_hess(np.array([0.0]), np.array([f]))
+    assert h1[0] < 0, f"難正例的 focal Hessian 應為負，實得 {h1[0]}"
+    assert h0[0] > 0
+    npos, nneg = 8617, 751347
+    sum_raw = npos * h1[0] + nneg * h0[0]
+    sum_floor = npos * max(h1[0], 1e-5) + nneg * max(h0[0], 1e-5)
+    assert sum_raw < 0, "ΣH 的真實值應為負（非凸）"
+    assert 0 < sum_floor < 20, f"地板後的 ΣH 應塌到個位數量級，實得 {sum_floor}"
+
+    # focal_curvature 模式必須把 ΣH 拉回可分裂的量級
+    n = 400
+    y = np.zeros(n); y[:5] = 1.0
+    tr = np.arange(n).astype(np.int64)
+    L = sp.eye(n, format="csr") * 0.3
+    sums = {}
+    for mode in ("floor", "focal_curvature", "abs"):
+        o = CompositeObjective(L, L.diagonal().astype(np.float64), y, tr, n,
+                               ObjectiveConfig(use_topology=False, hessian_mode=mode),
+                               _fake_operator_report())
+        _, h = o.grad_hess(np.full(n, f), np.zeros(n), 0.0)
+        sums[mode] = float(h.sum())
+        hh = o.summary()["hessian_health"]
+        assert hh["median_negative_raw_fraction"] > 0, "應偵測到負曲率"
+    assert sums["focal_curvature"] > 5 * sums["floor"], (
+        f"focal_curvature 應顯著提高 Newton 分母：{sums}")
+    assert sums["abs"] > sums["floor"]
+    print(f"  [ok] M15 focal Hessian：h(難正例)={h1[0]:+.3e} 為負；"
+          f"ΣH 由 {sum_raw:+.1f} 被地板壓成 {sum_floor:.2f}；"
+          f"focal_curvature 模式提高 {sums['focal_curvature']/sums['floor']:.0f} 倍")
+
+
+def m16_lambda_two_roles() -> None:
+    """λ 同時是力與阻尼；lambda_hessian_scale 讓兩者可以分開掃描。"""
+    n, m = 300, 1500
+    W = sp.random(n, n, density=m / (n * n), format="csr", random_state=11)
+    W.data = RNG.normal(size=W.nnz)
+    L = ((W + W.T) * 0.5).tocsr()
+    tr = np.arange(0, n, 2).astype(np.int64)
+    y = (RNG.random(tr.size) < 0.2).astype(np.float64)
+    fc = RNG.normal(size=n)
+    out = {}
+    for scale in (1.0, 0.0):
+        o = CompositeObjective(L, np.abs(L.diagonal()).astype(np.float64), y, tr, n,
+                               ObjectiveConfig(use_topology=True,
+                                               lambda_hessian_scale=scale),
+                               _fake_operator_report())
+        g, h = o.grad_hess(np.full(tr.size, -2.0), fc, 0.05)
+        out[scale] = (float(np.abs(g).sum()), float(h.sum()))
+    assert abs(out[1.0][0] - out[0.0][0]) < 1e-6, "縮放曲率不應改變梯度"
+    assert out[1.0][1] > out[0.0][1], "曲率分支未被縮放"
+
+    # 純阻尼對照：λ = 0（沒有力）但曲率固定為正值
+    o = CompositeObjective(L, np.abs(L.diagonal()).astype(np.float64), y, tr, n,
+                           ObjectiveConfig(use_topology=True,
+                                           lambda_hessian_absolute=0.05),
+                           _fake_operator_report())
+    g, h = o.grad_hess(np.full(tr.size, -2.0), fc, 0.0)
+    assert float(np.abs(o.topological_gradient(fc, 0.0)).sum()) == 0.0, "λ=0 應無力"
+    assert float(o.topological_curvature(0.0).sum()) > 0, "純阻尼對照失效"
+    print(f"  [ok] M16 λ 的兩個角色可分離：梯度不變，ΣH 由 "
+          f"{out[0.0][1]:.2f} → {out[1.0][1]:.2f}；純阻尼對照可用")
+
+
+def m17_weighted_bce_has_no_collapse() -> None:
+    """
+    WeightedBCE 的二階項結構上恆為正，因此不可能發生 ΣH = N·ε_h 的塌陷。
+    這是把 Phase 4.5 的失效模式從「要小心的參數組合」變成「不可能發生」的關鍵。
+    """
+    from model.losses import WeightedBCE, curvature_at_prior, make_loss
+    pbar, n = 0.011341326694422367, 759964
+
+    wbce = make_loss("weighted_bce", prior=pbar)
+    assert abs(wbce.pos_weight - (1 - pbar) / pbar) < 1e-9, "pos_weight 未由先驗推導"
+    c_w = curvature_at_prior(wbce, pbar, n)
+    assert c_w["h_pos"] > 0 and c_w["h_neg"] > 0, "WeightedBCE 的二階項應恆為正"
+    assert c_w["sum_H_at_init"] > 1e4, c_w
+
+    foc = make_loss("focal", prior=pbar, hessian_mode="floor", hessian_floor=1e-5)
+    c_f = curvature_at_prior(foc, pbar, n)
+    assert c_f["h_pos"] <= 1e-5 and c_f["h_neg"] <= 1e-5, "focal 應被地板壓平"
+    assert abs(c_f["sum_H_at_init"] - n * 1e-5) < 1e-6, (
+        f"floor 模式的 ΣH 應恰為 N·ε_h，實得 {c_f['sum_H_at_init']}")
+    assert c_f["sum_H_at_init"] < 10 < c_w["sum_H_at_init"]
+
+    # 導數正確性：中央差分
+    rng = np.random.default_rng(3)
+    f = rng.normal(size=300) * 2
+    y = (rng.random(300) < 0.3).astype(float)
+    for L in (wbce, make_loss("focal", prior=pbar)):
+        g, h = L.grad_hess(y, f)
+        eps = 1e-5
+        gn = (L.loss(y, f + eps) - L.loss(y, f - eps)) / (2 * eps)
+        assert np.max(np.abs(g - gn) / np.maximum(np.abs(gn), 1e-6)) < 1e-4, L.name()
+        assert np.all(h > 0), f"{L.name()} 的二階項出現非正值"
+    print(f"  [ok] M17 WeightedBCE ΣH={c_w['sum_H_at_init']:,.0f} vs "
+          f"focal(floor) {c_f['sum_H_at_init']:.2f}（＝N·ε_h），"
+          f"相差 {c_w['sum_H_at_init']/c_f['sum_H_at_init']:,.0f} 倍")
+
+
+def m18_dual_channel_undilutes_repulsion() -> None:
+    """
+    雙通道存在的理由：單通道下排斥邊被自身正邊的人氣衰減，且衰減是節點相依的。
+
+    構造一個節點：30 條正邊、1 條負邊。單通道的絕對度數為 31，
+    負邊被 √31 ≈ 5.6 衰減；雙通道的負通道度數為 1，不衰減。
+    """
+    from graph.dual_operator import DualChannelOperator, verify_translation_invariance
+    n = 64
+    rows = np.concatenate([np.zeros(30, dtype=int), np.array([0])])
+    cols = np.concatenate([np.arange(1, 31), np.array([31])])
+    vals = np.concatenate([np.full(30, 0.8), np.array([-0.8])])
+    W = sp.csr_matrix((vals, (rows, cols)), shape=(n, n))
+
+    dual = DualChannelOperator().build(W)
+    # 對稱化 W ← ½(W + Wᵀ) 使權重減半：d⁺ = 30×0.8×0.5 = 12、d⁻ = 0.8×0.5 = 0.4
+    assert abs(dual.d_pos[0] - 12.0) < 1e-4 and abs(dual.d_neg[0] - 0.4) < 1e-6, (
+        dual.d_pos[0], dual.d_neg[0])
+    # 負通道的歸一化乘子不受正邊影響
+    assert dual.s_neg[0] == 1.0, "度數地板應把 d⁻ < 1 的節點壓到 s = 1"
+    assert abs(dual.s_pos[0] - 12.0 ** -0.5) < 1e-5, dual.s_pos[0]
+    # 單通道會用 d̄ = 12.4 歸一化那條負邊，衰減 √(12.4/0.4) = 5.57 倍
+    ratio = float(np.sqrt((dual.d_pos[0] + dual.d_neg[0]) / dual.d_neg[0]))
+    assert 5.0 < ratio < 6.0, ratio
+    assert 0.0 <= dual.s_pos.min() and dual.s_pos.max() <= 1.0 + 1e-6
+    assert 0.0 <= dual.s_neg.min() and dual.s_neg.max() <= 1.0 + 1e-6
+
+    d = dual.diagnostics
+    assert d["nodes_whose_repulsion_was_diluted"] >= 1, d
+
+    # 正曲率代理：λ_pos + λ_neg 恆為正，即使 λ_neg > λ_pos
+    curv = dual.curvature(0.01, 0.05)
+    assert np.all(curv >= 0), "曲率代理出現負值 —— Newton 步進學習器無法接受"
+    # 而真實對角曲率 λ_pos − λ_neg 在此為負，正是需要代理的理由
+    assert 0.01 - 0.05 < 0
+    print(f"  [ok] M18 雙通道：單通道會把該負邊衰減 {ratio:.2f} 倍"
+          f"（s_pos={dual.s_pos[0]:.3f} vs s_neg={dual.s_neg[0]:.3f}）；曲率代理恆正")
+
+
+def m19_sign_sources() -> None:
+    """三種邊符號來源的性質與洩漏閘門。"""
+    from graph.edge_inference import (
+        CosinePercentileSignSource, HybridSignSource, LabelSignSource,
+        apply_sign_source)
+    n = 200
+    rng = np.random.default_rng(5)
+    X = rng.normal(size=(n, 8)).astype(np.float32)
+    labels = np.where(rng.random(n) < 0.3, 1, 0).astype(np.int8)
+    labels[150:] = -1                      # 不可監督
+    m_train = np.zeros(n, dtype=bool)
+    m_train[:100] = True                   # 只有前 100 個在訓練集
+
+    r = rng.integers(0, n, size=800)
+    c = rng.integers(0, n, size=800)
+    csr = sp.csr_matrix((np.ones(800, dtype=np.float32), (r, c)), shape=(n, n))
+
+    # label 來源：只有兩端都在 m_train 的邊才被賦值
+    lab = LabelSignSource(labels, m_train, default_value=0.0)
+    W_lab, rep_lab = apply_sign_source(csr, lab)
+    rows, cols = np.repeat(np.arange(n), np.diff(csr.indptr)), csr.indices
+    assigned = W_lab.data != 0.0
+    assert np.all(m_train[rows[assigned]] & m_train[cols[assigned]]), \
+        "label 來源把非訓練節點的標籤洩漏進了圖結構"
+    assert rep_lab["coverage"] < 0.5
+
+    # cosine 來源：τ 由百分位決定，負邊比例應接近該百分位
+    cos_src = CosinePercentileSignSource(X, percentile=25.0, kappa=2.0)
+    W_cos, rep_cos = apply_sign_source(csr, cos_src)
+    assert abs(rep_cos["negative_ratio"] - 0.25) < 0.03, rep_cos["negative_ratio"]
+    tau_frozen = cos_src.tau
+    apply_sign_source(csr, cos_src)
+    assert cos_src.tau == tau_frozen, "τ 應在第一次估計後凍結"
+
+    # hybrid：標籤覆寫餘弦
+    hyb = HybridSignSource(CosinePercentileSignSource(X, 25.0, 2.0),
+                           LabelSignSource(labels, m_train, default_value=0.0))
+    W_h, rep_h = apply_sign_source(csr, hyb)
+    assert rep_h["label_overridden_edges"] == rep_lab["eligible"]
+    for W in (W_lab, W_cos, W_h):
+        assert np.all(np.abs(W.data) <= 1.0 + 1e-6)
+        assert np.array_equal(W.indptr, csr.indptr) and np.array_equal(W.indices, csr.indices)
+    print(f"  [ok] M19 符號來源：label 覆蓋率 {rep_lab['coverage']:.2%}（洩漏閘門生效）、"
+          f"cosine 負邊比 {rep_cos['negative_ratio']:.3f}≈percentile、hybrid 覆寫 "
+          f"{rep_h['label_overridden_edges']} 條")
+
+
 def m13_end_to_end() -> None:
     from data.run_ingestion import main as ingest_main
     from data.selftest_ingestion import make_dgraphfin
@@ -464,6 +659,13 @@ def main() -> int:
     m11_degeneracy_guard()
     m12_phase_invariance()
     m14_unsigned_annihilates_constants()
+    m15_hessian_health()
+    m16_lambda_two_roles()
+
+    print("\n[基礎損失與雙通道]")
+    m17_weighted_bce_has_no_collapse()
+    m18_dual_channel_undilutes_repulsion()
+    m19_sign_sources()
 
     print("\n[端到端]")
     m13_end_to_end()

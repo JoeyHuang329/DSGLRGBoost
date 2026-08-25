@@ -113,6 +113,12 @@ laplacian:
   # 只有 symmetrize_w 讓四項性質同時成立，因此為預設。
   # 方法文件 §IV-B.5 也正是這麼主張的（「顯式對稱化才是正確的實作」）。
   degree_mode: "symmetrize_w"   # row | symmetric_degree | symmetrize_w
+  # single：正負邊共用絕對度數歸一化（§IV-B）
+  # dual  ：正負邊各自以自身度數歸一化，λ_neg 獨立（§V-D）
+  #         單通道下每條排斥邊被其節點的正邊人氣以 √(d̄/d⁻) 衰減，
+  #         且衰減是節點相依的，沒有全域係數能拉平 —— 這是 dual 存在的理由。
+  channels: "single"            # single | dual
+  lambda_neg_ratio: 1.0         # [SIGN] λ_neg = 此係數 × λ_t
   true_zero_eps: 1.0e-7
   degree_floor: 1.0
   clip_bound: 3.0
@@ -135,6 +141,12 @@ descriptors:
 # --------------------------------------------------------------------------
 model:
   backbone: "xgboost"
+  # 基礎損失。weighted_bce 的二階項 h = w·p(1−p) > 0 結構上恆成立，
+  # 因此不存在 Phase 4.5 記載的曲率塌陷（ΣH = N·ε_h = 7.60 < 2·min_child_weight）。
+  # 實測同一點上 ΣH ≈ 15,963 對 7.60，相差 2,100 倍。
+  # focal 保留為 ablation 軸；若使用，hessian_mode 不得為 "floor"。
+  base_loss: "weighted_bce"        # weighted_bce | focal
+  pos_weight: null                 # null = 由訓練先驗取 (1 − p̄) / p̄
   learning_rate: 0.02
   # 讀 operator.npz 的 spectral_bound 並斷言成立。θ_grad 是異常保險絲而非
   # 常規計算的一部分，其論證依賴 Theorem 2；不要假設，要讀出來檢查。
@@ -149,6 +161,14 @@ model:
   focal_alpha: 0.75
   probability_clip_eps: 1.0e-6
   hessian_floor: 1.0e-5
+  # focal loss 對難正例的真實 Hessian 為負（DGraph-Fin 在 p=0.0113 時 h=-3.09e-02），
+  # Newton 步在該處無定義。三種處置見 model/objective.py :: _supervised_hessian。
+  #   floor            : max(h, eps_h)。ΣH 由 -263 塌成 7.60，逼近 min_child_weight 的下限
+  #   focal_curvature  : max(h, w_focal·p(1-p))，以同權重的 logloss 曲率為下界
+  hessian_mode: "floor"
+  # λ 同時是 Newton 步的分子（力）與分母（阻尼）。此係數只縮放曲率分支，
+  # 用於辨識增益究竟來自力還是來自阻尼。1.0 = 兩者同步。
+  lambda_hessian_scale: 1.0
   gradient_clip: 5.0
 
 regularization_schedule:

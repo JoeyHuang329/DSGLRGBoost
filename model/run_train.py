@@ -41,7 +41,10 @@ if __package__ in (None, ""):  # pragma: no cover
 from common.config import describe_provenance, get_path, load_config
 from data.canonical.io import write_json
 from graph.io import load_descriptors, load_ingestion, load_operator
+from graph.dual_operator import DualChannelOperator
+from graph.io import load_signed_snapshot
 from model.backends import make_backend
+from model.losses import curvature_at_prior, make_loss
 from model.metrics import bootstrap_ci, compare_at_equal_precision
 from model.objective import (
     CompositeObjective,
@@ -80,6 +83,31 @@ def build_argparser() -> argparse.ArgumentParser:
     p.add_argument("--base-lambda", type=float, default=None)
     p.add_argument("--cold-rounds", type=int, default=None)
     p.add_argument("--ramp-rounds", type=int, default=None)
+    p.add_argument("--lambda-hess-scale", type=float, default=None,
+                   help="只縮放拓撲項的曲率分支。λ 同時是力與阻尼，"
+                        "單獨掃 λ 無法辨識增益來自哪一個。")
+    # --- Phase 4.5 的單因子否定實驗需要的覆寫（T1）---
+    p.add_argument("--min-child-weight", type=float, default=None,
+                   help="分裂的硬門檻。ΣH < 2×它 時任何分裂都不合法。")
+    p.add_argument("--focal-gamma", type=float, default=None,
+                   help="γ=0 即 α 加權交叉熵，二階項恆正，可移除非凸性。")
+    p.add_argument("--focal-alpha", type=float, default=None)
+    p.add_argument("--learning-rate", type=float, default=None)
+    p.add_argument("--max-depth", type=int, default=None)
+    p.add_argument("--lambda-hess-absolute", type=float, default=None,
+                   help="純阻尼對照：拓撲曲率固定為此值，與 λ 排程無關。"
+                        "搭配 --base-lambda 0 即為『有阻尼、沒有力』。")
+    p.add_argument("--base-loss", default=None, choices=["weighted_bce", "focal"],
+                   help="weighted_bce 的二階項結構上恆為正，不存在曲率塌陷。")
+    p.add_argument("--pos-weight", type=float, default=None,
+                   help="WeightedBCE 的正例權重；未指定時由訓練先驗取 (1-p)/p。")
+    p.add_argument("--channels", default=None, choices=["single", "dual"],
+                   help="dual 使正負邊各自以自身度數歸一化，λ_neg 獨立可調。")
+    p.add_argument("--lambda-neg-ratio", type=float, default=None,
+                   help="λ_neg = 此係數 × λ_t（僅 dual 模式）。")
+    p.add_argument("--hessian-mode", default=None,
+                   choices=["floor", "focal_curvature", "abs"],
+                   help="focal 對難正例的真實 Hessian 為負，Newton 步在該處無定義。")
     p.add_argument("--nnz-gate", type=int, default=None,
                    help="θ_NNZ：訓練快照邊數低於此值時整輪關閉力場。")
     p.add_argument("--verify-derivatives", action="store_true",
@@ -128,6 +156,8 @@ def load_everything(dataset: str, protocol: str, processed_root: str,
                     for ph in ("train", "val", "test")}
 
     return {"art": art, "mu": mu, "graph_report": graph_report,
+            "processed_root": processed_root, "graph_root": graph_root,
+            "dataset": dataset, "protocol": protocol,
             "L": L, "diag": L.diagonal().astype(np.float64),
             "L_unsigned": L_unsigned, "ops": ops,
             "Phi": phi_by_phase, "phi_names": phi_names}
@@ -197,24 +227,79 @@ def run_arm(arm: str, bundle: Dict[str, Any], cfg: Dict[str, Any],
     else:
         L, diag = None, None
 
+    # ---- 基礎損失（可注入）----
+    loss_name = args.base_loss or get_path(cfg, "model.base_loss", "weighted_bce")
+    prior = float(art.report.get("prior", {}).get("p_prior_train", 0.01))
+    base_loss = make_loss(
+        loss_name, prior=prior,
+        pos_weight=(args.pos_weight if args.pos_weight is not None
+                    else get_path(cfg, "model.pos_weight")),
+        gamma=float(get_path(cfg, "model.focal_gamma", 2.0)),
+        alpha=float(get_path(cfg, "model.focal_alpha", 0.75)),
+        hessian_mode=(args.hessian_mode or get_path(cfg, "model.hessian_mode",
+                                                    "focal_curvature")),
+        hessian_floor=float(get_path(cfg, "model.hessian_floor", 1e-5)))
+    n_tr = int(idx["train"].shape[0])
+    curv = curvature_at_prior(base_loss, prior, n_tr)
+    mcw_check = float(get_path(cfg, "model.min_child_weight", 5))
+    print(f"        base_loss={base_loss.name()}  凸={base_loss.is_convex}  "
+          f"初始 ΣH≈{curv['sum_H_at_init']:,.1f}  "
+          f"（需 ≥ {2*mcw_check:g}）")
+    if curv["sum_H_at_init"] < 2 * mcw_check:
+        print(f"        [警告] 初始 ΣH ≈ {curv['sum_H_at_init']:.2f} < "
+              f"2·min_child_weight = {2*mcw_check:g}：訓練將在第一輪就退化為"
+              f"單一葉子。請改用 --base-loss weighted_bce。")
+
+    # ---- 雙通道運算子（可選）----
+    channels = args.channels or get_path(cfg, "laplacian.channels", "single")
+    dual = None
+    if st["use_topology"] and channels == "dual":
+        W_signed, _ = load_signed_snapshot(
+            bundle["processed_root"], bundle["graph_root"],
+            bundle["dataset"], bundle["protocol"], "train")
+        if st["operator"] == "unsigned":
+            W_signed = sp.csr_matrix((np.abs(W_signed.data), W_signed.indices,
+                                      W_signed.indptr), shape=W_signed.shape)
+        dual = DualChannelOperator(config=None).build(W_signed)
+        d = dual.diagnostics
+        print(f"        dual-channel：正邊 {d['positive_channel']['edges']:,} / "
+              f"負邊 {d['negative_channel']['edges']:,}  "
+              f"排斥曾被稀釋的節點 {d['nodes_whose_repulsion_was_diluted']:,}")
+
     obj_cfg = ObjectiveConfig(
-        focal_gamma=float(get_path(cfg, "model.focal_gamma", 2.0)),
-        focal_alpha=float(get_path(cfg, "model.focal_alpha", 0.75)),
+        focal_gamma=(args.focal_gamma if args.focal_gamma is not None
+                     else float(get_path(cfg, "model.focal_gamma", 2.0))),
+        focal_alpha=(args.focal_alpha if args.focal_alpha is not None
+                     else float(get_path(cfg, "model.focal_alpha", 0.75))),
         probability_clip_eps=float(get_path(cfg, "model.probability_clip_eps", 1e-6)),
         hessian_floor=float(get_path(cfg, "model.hessian_floor", 1e-5)),
         gradient_clip=float(get_path(cfg, "model.gradient_clip", 5.0)),
         prior_center_mu=(mu if st["centre_mu"] else 0.0),
         use_topology=st["use_topology"],
         require_spectral_bound=bool(get_path(cfg, "model.require_spectral_bound", True)),
+        lambda_hessian_scale=(args.lambda_hess_scale if args.lambda_hess_scale is not None
+                              else float(get_path(cfg, "model.lambda_hessian_scale", 1.0))),
+        hessian_mode=(args.hessian_mode
+                      or get_path(cfg, "model.hessian_mode", "floor")),
+        base_loss=base_loss,
+        dual_channel=(dual is not None),
+        lambda_neg_ratio=(args.lambda_neg_ratio if args.lambda_neg_ratio is not None
+                          else float(get_path(cfg, "laplacian.lambda_neg_ratio", 1.0))),
+        lambda_hessian_absolute=(args.lambda_hess_absolute
+                                 if args.lambda_hess_absolute is not None
+                                 else get_path(cfg, "model.lambda_hessian_absolute")),
     )
     objective = CompositeObjective(
         L_tilde=L, diag_curvature=diag,
         labels_train=art.labels[idx["train"]].astype(np.float64),
         train_idx=idx["train"], num_nodes=art.num_nodes,
-        config=obj_cfg, operator_report=bundle["graph_report"])
+        config=obj_cfg, operator_report=bundle["graph_report"], dual=dual)
 
     sched = CurriculumSchedule(
         ScheduleConfig(
+            # 注意 `args.base_lambda is not None` 而非真值判斷：
+            # --base-lambda 0 是 Phase 4.5 步驟 5c 的「純阻尼」對照，
+            # 它與「沒有指定」是兩件不同的事。
             base_lambda=((args.base_lambda if args.base_lambda is not None
                           else float(get_path(cfg, "regularization_schedule.base_lambda", 0.05)))
                          if st["use_topology"] else 0.0),
@@ -231,14 +316,18 @@ def run_arm(arm: str, bundle: Dict[str, Any], cfg: Dict[str, Any],
         snapshot_nnz=int(art.snapshot_meta.get("train", {}).get("nnz", 0)))
 
     backend_name = args.backend or get_path(cfg, "training.backend", "xgboost")
-    lr = float(get_path(cfg, "model.learning_rate", 0.02))
+    lr = (args.learning_rate if args.learning_rate is not None
+          else float(get_path(cfg, "model.learning_rate", 0.02)))
+    mcw = (args.min_child_weight if args.min_child_weight is not None
+           else float(get_path(cfg, "model.min_child_weight", 5)))
     backend = make_backend(
         backend_name, base_score=mu, learning_rate=lr,
         params={
-            "max_depth": int(get_path(cfg, "model.max_depth", 6)),
+            "max_depth": (args.max_depth if args.max_depth is not None
+                          else int(get_path(cfg, "model.max_depth", 6))),
             "subsample": float(get_path(cfg, "model.subsample", 0.8)),
             "colsample_bytree": float(get_path(cfg, "model.colsample_bytree", 0.8)),
-            "min_child_weight": float(get_path(cfg, "model.min_child_weight", 5)),
+            "min_child_weight": mcw,
             "reg_alpha": float(get_path(cfg, "model.reg_alpha", 0.1)),
             "reg_lambda": float(get_path(cfg, "model.reg_lambda", 1.0)),
             "nthread": int(get_path(cfg, "training.nthread", 0)),
@@ -279,6 +368,26 @@ def run_arm(arm: str, bundle: Dict[str, Any], cfg: Dict[str, Any],
               f"hess rel_err={derivative_check['hessian']['max_relative_error']:.2e}")
 
     res = trainer.fit()
+
+    # Newton 分母的健康度：這是 XGBoost 能不能分裂的直接決定因素。
+    hh = objective.summary().get("hessian_health")
+    if hh:
+        sup, topo = hh["median_sum_supervised"], hh["median_sum_topological"]
+        print(f"        ΣH 監督={sup:,.1f}  拓撲={topo:,.1f}  "
+              f"負曲率比例={hh['median_negative_raw_fraction']:.3f}  "
+              f"（min_child_weight={mcw:g}，分裂需每側 ≥ 該值）")
+        if hh.get("all_floored_rounds"):
+            print(f"        [警告] 有 {hh['all_floored_rounds']}/{hh['rounds']} 輪的"
+                  f"每一個樣本二階項都低於 eps_h：ΣH 恰等於 n_train × eps_h = "
+                  f"{hh['n_train_times_eps_h']:.6f}，Newton 分母不攜帶任何樣本資訊。")
+        if hh["min_sum_final"] < 2 * mcw:
+            print(f"        [警告] ΣH 最低曾降到 {hh['min_sum_final']:.2f} < "
+                  f"2 × min_child_weight = {2*mcw:g}："
+                  f"該輪任何分裂都不合法，樹退化為單一葉子。")
+        if sup and topo and topo > 10 * sup:
+            print(f"        [注意] 拓撲曲率是監督曲率的 {topo/max(sup,1e-9):,.0f} 倍："
+                  f"Newton 分母幾乎完全由圖提供，"
+                  f"『拓撲增益』有一部分是『圖讓樹得以分裂』。")
 
     # 小測試段上，點估計不足以支撐任何 arm 之間的比較。
     n_boot = int(get_path(cfg, "evaluation.bootstrap_rounds", 0))

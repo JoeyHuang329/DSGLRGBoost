@@ -2,7 +2,7 @@
   "dataset": "amazon",
   "protocol": "random",
   "model_version": "0.4.0-model",
-  "generated_at": "2026-08-24T05:00:50",
+  "generated_at": "2026-08-25T00:59:57",
   "command": "/mnt/d/Projects/DSGLRGBoost-TANET/model/run_train.py --dataset amazon --protocol random --arm all",
   "environment": {
     "python": "3.11.15",
@@ -78,7 +78,7 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.20110869133820605,
+          "threshold": -0.19848810152132534,
           "TP": 134,
           "FP": 3,
           "FN": 30,
@@ -120,7 +120,7 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.20110869133820605,
+          "threshold": -0.19848810152132534,
           "TP": 256,
           "FP": 14,
           "FN": 73,
@@ -136,6 +136,30 @@
         "F1": 0.8547579298831386,
         "alerts": 270,
         "alert_rate": 0.056508999581414816
+      },
+      "test_bootstrap_ci": {
+        "AP": {
+          "metric": "AP",
+          "point": 0.8926626864632209,
+          "mean": 0.9091329208422638,
+          "std": 0.015568119320817518,
+          "ci_lower": 0.8775434637664588,
+          "ci_upper": 0.9363200872168274,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        },
+        "ROC_AUC": {
+          "metric": "ROC_AUC",
+          "point": 0.9873363844612464,
+          "mean": 0.9873282632429499,
+          "std": 0.0023063086539038507,
+          "ci_lower": 0.9822557716952485,
+          "ci_upper": 0.991581807036214,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        }
       },
       "history": [
         {
@@ -621,6 +645,19 @@
           "prior_center_mu": -2.607421022421898,
           "use_topology": false,
           "spectral_bound": null,
+          "hessian_health": {
+            "rounds": 66,
+            "median_negative_raw_fraction": 0.0,
+            "median_sum_raw": 148.69384472658217,
+            "median_sum_supervised": 148.69384472658217,
+            "median_sum_topological": 0.0,
+            "median_sum_final": 148.69384472658217,
+            "min_sum_final": 8.828528763071276,
+            "hessian_mode": "floor",
+            "lambda_hessian_scale": 1.0,
+            "lambda_hessian_absolute": null,
+            "interpretation": "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。median_sum_topological 遠大於 median_sum_supervised 時，Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"
+          },
           "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
         },
         "ema_cache": {
@@ -632,17 +669,22 @@
         "incremental_refresh": true,
         "trees": 66,
         "threshold": {
-          "value": -0.20110869133820605,
+          "value": -0.19848810152132534,
           "selected_on": "validation",
           "rule": "F1 最大化；測試集直接套用，不重新選"
         },
         "notes": [
           "增量刷新已校準：逐樹貢獻累積等同全量推論。",
           "第 65 輪早停（最佳輪次 35）。"
-        ]
+        ],
+        "min_rounds_before_early_stop": 40,
+        "degeneracy": {
+          "is_degenerate": false,
+          "reasons": []
+        }
       },
       "derivative_check": null,
-      "elapsed_seconds": 2.61
+      "elapsed_seconds": 4.39
     },
     "wo_laplacian": {
       "arm": "wo_laplacian",
@@ -684,22 +726,22 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.06770019186220078,
+          "threshold": 0.011318115800280637,
           "TP": 134,
-          "FP": 3,
+          "FP": 2,
           "FN": 30,
-          "TN": 2222,
-          "precision": 0.9781021897810219,
+          "TN": 2223,
+          "precision": 0.9852941176470589,
           "recall": 0.8170731707317073,
-          "f1": 0.8903654485049834,
-          "alerts": 137,
-          "alert_rate": 0.057346169945583926
+          "f1": 0.8933333333333334,
+          "alerts": 136,
+          "alert_rate": 0.05692758476349937
         },
-        "Precision": 0.9781021897810219,
+        "Precision": 0.9852941176470589,
         "Recall": 0.8170731707317073,
-        "F1": 0.8903654485049834,
-        "alerts": 137,
-        "alert_rate": 0.057346169945583926
+        "F1": 0.8933333333333334,
+        "alerts": 136,
+        "alert_rate": 0.05692758476349937
       },
       "test": {
         "n": 4778,
@@ -726,22 +768,46 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.06770019186220078,
-          "TP": 260,
-          "FP": 12,
-          "FN": 69,
-          "TN": 4437,
-          "precision": 0.9558823529411765,
-          "recall": 0.790273556231003,
-          "f1": 0.8652246256239601,
-          "alerts": 272,
-          "alert_rate": 0.05692758476349937
+          "threshold": 0.011318115800280637,
+          "TP": 254,
+          "FP": 10,
+          "FN": 75,
+          "TN": 4439,
+          "precision": 0.9621212121212122,
+          "recall": 0.7720364741641338,
+          "f1": 0.8566610455311973,
+          "alerts": 264,
+          "alert_rate": 0.05525324403516116
         },
-        "Precision": 0.9558823529411765,
-        "Recall": 0.790273556231003,
-        "F1": 0.8652246256239601,
-        "alerts": 272,
-        "alert_rate": 0.05692758476349937
+        "Precision": 0.9621212121212122,
+        "Recall": 0.7720364741641338,
+        "F1": 0.8566610455311973,
+        "alerts": 264,
+        "alert_rate": 0.05525324403516116
+      },
+      "test_bootstrap_ci": {
+        "AP": {
+          "metric": "AP",
+          "point": 0.9180584138857512,
+          "mean": 0.9168472788606865,
+          "std": 0.013993691022213154,
+          "ci_lower": 0.8864728117010656,
+          "ci_upper": 0.9407347884327608,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        },
+        "ROC_AUC": {
+          "metric": "ROC_AUC",
+          "point": 0.9867221963748556,
+          "mean": 0.9866904485466627,
+          "std": 0.0026927396019855126,
+          "ci_lower": 0.9809655370356181,
+          "ci_upper": 0.991475655102064,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        }
       },
       "history": [
         {
@@ -1360,6 +1426,19 @@
           "prior_center_mu": -2.607421022421898,
           "use_topology": false,
           "spectral_bound": null,
+          "hessian_health": {
+            "rounds": 85,
+            "median_negative_raw_fraction": 0.0,
+            "median_sum_raw": 143.8272168411105,
+            "median_sum_supervised": 143.8272168411105,
+            "median_sum_topological": 0.0,
+            "median_sum_final": 143.8272168411105,
+            "min_sum_final": 8.828528763071276,
+            "hessian_mode": "floor",
+            "lambda_hessian_scale": 1.0,
+            "lambda_hessian_absolute": null,
+            "interpretation": "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。median_sum_topological 遠大於 median_sum_supervised 時，Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"
+          },
           "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
         },
         "ema_cache": {
@@ -1371,17 +1450,22 @@
         "incremental_refresh": true,
         "trees": 85,
         "threshold": {
-          "value": -0.06770019186220078,
+          "value": 0.011318115800280637,
           "selected_on": "validation",
           "rule": "F1 最大化；測試集直接套用，不重新選"
         },
         "notes": [
           "增量刷新已校準：逐樹貢獻累積等同全量推論。",
           "第 84 輪早停（最佳輪次 54）。"
-        ]
+        ],
+        "min_rounds_before_early_stop": 40,
+        "degeneracy": {
+          "is_degenerate": false,
+          "reasons": []
+        }
       },
       "derivative_check": null,
-      "elapsed_seconds": 1.95
+      "elapsed_seconds": 4.05
     },
     "wo_signs": {
       "arm": "wo_signs",
@@ -1423,7 +1507,7 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.4166435628713154,
+          "threshold": -0.4059718699844601,
           "TP": 134,
           "FP": 3,
           "FN": 30,
@@ -1465,22 +1549,46 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.4166435628713154,
-          "TP": 255,
-          "FP": 12,
-          "FN": 74,
-          "TN": 4437,
-          "precision": 0.9550561797752809,
-          "recall": 0.7750759878419453,
-          "f1": 0.8557046979865772,
-          "alerts": 267,
-          "alert_rate": 0.055881121808287984
+          "threshold": -0.4059718699844601,
+          "TP": 254,
+          "FP": 11,
+          "FN": 75,
+          "TN": 4438,
+          "precision": 0.9584905660377359,
+          "recall": 0.7720364741641338,
+          "f1": 0.8552188552188551,
+          "alerts": 265,
+          "alert_rate": 0.05546253662620343
         },
-        "Precision": 0.9550561797752809,
-        "Recall": 0.7750759878419453,
-        "F1": 0.8557046979865772,
-        "alerts": 267,
-        "alert_rate": 0.055881121808287984
+        "Precision": 0.9584905660377359,
+        "Recall": 0.7720364741641338,
+        "F1": 0.8552188552188551,
+        "alerts": 265,
+        "alert_rate": 0.05546253662620343
+      },
+      "test_bootstrap_ci": {
+        "AP": {
+          "metric": "AP",
+          "point": 0.907835720703162,
+          "mean": 0.9084833320391507,
+          "std": 0.014127103688445148,
+          "ci_lower": 0.8781194310194582,
+          "ci_upper": 0.9326331110428907,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        },
+        "ROC_AUC": {
+          "metric": "ROC_AUC",
+          "point": 0.9850917627061442,
+          "mean": 0.9851045900544957,
+          "std": 0.0028386345528583325,
+          "ci_lower": 0.9791471975908447,
+          "ci_upper": 0.9901903898955262,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        }
       },
       "history": [
         {
@@ -1973,6 +2081,25 @@
             "iterations": 50,
             "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
           },
+          "hessian_health": {
+            "rounds": 66,
+            "median_negative_raw_fraction": 0.0,
+            "median_sum_raw": 144.18179977933423,
+            "median_sum_supervised": 144.18179977933423,
+            "median_sum_topological": 161.19725560940802,
+            "median_sum_final": 307.980026540875,
+            "min_sum_final": 8.828528763071276,
+            "hessian_mode": "floor",
+            "lambda_hessian_scale": 1.0,
+            "lambda_hessian_absolute": null,
+            "interpretation": "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。median_sum_topological 遠大於 median_sum_supervised 時，Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"
+          },
+          "force_balance": {
+            "rounds_with_lambda": 46,
+            "median_topo_over_supervised_positive": 0.17983435009747425,
+            "median_topo_over_supervised_negative": 5.189124707409364,
+            "interpretation": "拓撲梯度 / 監督梯度的中位數比值，正負例分開。負例的比值遠大於 1 代表：在絕大多數節點上，拓撲項不是監督項的小修正，而是梯度的主導成分。λ_base 的校準論證只有在這個比值 < 1 時才成立。"
+          },
           "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
         },
         "ema_cache": {
@@ -1984,17 +2111,22 @@
         "incremental_refresh": true,
         "trees": 66,
         "threshold": {
-          "value": -0.4166435628713154,
+          "value": -0.4059718699844601,
           "selected_on": "validation",
           "rule": "F1 最大化；測試集直接套用，不重新選"
         },
         "notes": [
           "增量刷新已校準：逐樹貢獻累積等同全量推論。",
           "第 65 輪早停（最佳輪次 35）。"
-        ]
+        ],
+        "min_rounds_before_early_stop": 40,
+        "degeneracy": {
+          "is_degenerate": false,
+          "reasons": []
+        }
       },
       "derivative_check": null,
-      "elapsed_seconds": 2.72
+      "elapsed_seconds": 4.53
     },
     "wo_mu": {
       "arm": "wo_mu",
@@ -2036,7 +2168,7 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.1377778831648003,
+          "threshold": -0.13535150285344555,
           "TP": 134,
           "FP": 5,
           "FN": 30,
@@ -2078,7 +2210,7 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.1377778831648003,
+          "threshold": -0.13535150285344555,
           "TP": 260,
           "FP": 15,
           "FN": 69,
@@ -2094,6 +2226,30 @@
         "F1": 0.8609271523178809,
         "alerts": 275,
         "alert_rate": 0.057555462536626203
+      },
+      "test_bootstrap_ci": {
+        "AP": {
+          "metric": "AP",
+          "point": 0.8907368700411649,
+          "mean": 0.9008634542723505,
+          "std": 0.016818419243360458,
+          "ci_lower": 0.8667348549194858,
+          "ci_upper": 0.9308604305201984,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        },
+        "ROC_AUC": {
+          "metric": "ROC_AUC",
+          "point": 0.9794516851230528,
+          "mean": 0.9793107592389912,
+          "std": 0.005309163979680088,
+          "ci_lower": 0.9680010766907906,
+          "ci_upper": 0.9885118963692919,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        }
       },
       "history": [
         {
@@ -2670,6 +2826,25 @@
             "iterations": 50,
             "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
           },
+          "hessian_health": {
+            "rounds": 78,
+            "median_negative_raw_fraction": 0.0,
+            "median_sum_raw": 172.50606285209483,
+            "median_sum_supervised": 172.50606285209483,
+            "median_sum_topological": 232.84048032470048,
+            "median_sum_final": 405.3465431767953,
+            "min_sum_final": 8.828528763071276,
+            "hessian_mode": "floor",
+            "lambda_hessian_scale": 1.0,
+            "lambda_hessian_absolute": null,
+            "interpretation": "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。median_sum_topological 遠大於 median_sum_supervised 時，Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"
+          },
+          "force_balance": {
+            "rounds_with_lambda": 58,
+            "median_topo_over_supervised_positive": 0.06126142831374252,
+            "median_topo_over_supervised_negative": 9.357833052039066,
+            "interpretation": "拓撲梯度 / 監督梯度的中位數比值，正負例分開。負例的比值遠大於 1 代表：在絕大多數節點上，拓撲項不是監督項的小修正，而是梯度的主導成分。λ_base 的校準論證只有在這個比值 < 1 時才成立。"
+          },
           "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
         },
         "ema_cache": {
@@ -2681,17 +2856,22 @@
         "incremental_refresh": true,
         "trees": 78,
         "threshold": {
-          "value": -0.1377778831648003,
+          "value": -0.13535150285344555,
           "selected_on": "validation",
           "rule": "F1 最大化；測試集直接套用，不重新選"
         },
         "notes": [
           "增量刷新已校準：逐樹貢獻累積等同全量推論。",
           "第 77 輪早停（最佳輪次 47）。"
-        ]
+        ],
+        "min_rounds_before_early_stop": 40,
+        "degeneracy": {
+          "is_degenerate": false,
+          "reasons": []
+        }
       },
       "derivative_check": null,
-      "elapsed_seconds": 3.01
+      "elapsed_seconds": 4.72
     },
     "full": {
       "arm": "full",
@@ -2733,22 +2913,22 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.4234758706580992,
+          "threshold": -0.36436924496326917,
           "TP": 134,
-          "FP": 3,
+          "FP": 2,
           "FN": 30,
-          "TN": 2222,
-          "precision": 0.9781021897810219,
+          "TN": 2223,
+          "precision": 0.9852941176470589,
           "recall": 0.8170731707317073,
-          "f1": 0.8903654485049834,
-          "alerts": 137,
-          "alert_rate": 0.057346169945583926
+          "f1": 0.8933333333333334,
+          "alerts": 136,
+          "alert_rate": 0.05692758476349937
         },
-        "Precision": 0.9781021897810219,
+        "Precision": 0.9852941176470589,
         "Recall": 0.8170731707317073,
-        "F1": 0.8903654485049834,
-        "alerts": 137,
-        "alert_rate": 0.057346169945583926
+        "F1": 0.8933333333333334,
+        "alerts": 136,
+        "alert_rate": 0.05692758476349937
       },
       "test": {
         "n": 4778,
@@ -2775,22 +2955,46 @@
         },
         "threshold_source": "inherited",
         "point": {
-          "threshold": -0.4234758706580992,
-          "TP": 256,
-          "FP": 10,
-          "FN": 73,
-          "TN": 4439,
-          "precision": 0.9624060150375939,
-          "recall": 0.7781155015197568,
-          "f1": 0.8605042016806721,
-          "alerts": 266,
-          "alert_rate": 0.05567182921724571
+          "threshold": -0.36436924496326917,
+          "TP": 253,
+          "FP": 9,
+          "FN": 76,
+          "TN": 4440,
+          "precision": 0.9656488549618321,
+          "recall": 0.7689969604863222,
+          "f1": 0.8561759729272419,
+          "alerts": 262,
+          "alert_rate": 0.054834658853076604
         },
-        "Precision": 0.9624060150375939,
-        "Recall": 0.7781155015197568,
-        "F1": 0.8605042016806721,
-        "alerts": 266,
-        "alert_rate": 0.05567182921724571
+        "Precision": 0.9656488549618321,
+        "Recall": 0.7689969604863222,
+        "F1": 0.8561759729272419,
+        "alerts": 262,
+        "alert_rate": 0.054834658853076604
+      },
+      "test_bootstrap_ci": {
+        "AP": {
+          "metric": "AP",
+          "point": 0.9138382320604569,
+          "mean": 0.9141535084024845,
+          "std": 0.014685063478255041,
+          "ci_lower": 0.8822198774866241,
+          "ci_upper": 0.939243169968164,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        },
+        "ROC_AUC": {
+          "metric": "ROC_AUC",
+          "point": 0.987187448974224,
+          "mean": 0.987150498546539,
+          "std": 0.00270318125781205,
+          "ci_lower": 0.9813285374196887,
+          "ci_upper": 0.9918694223772175,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        }
       },
       "history": [
         {
@@ -3416,6 +3620,25 @@
             "iterations": 50,
             "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
           },
+          "hessian_health": {
+            "rounds": 85,
+            "median_negative_raw_fraction": 0.0,
+            "median_sum_raw": 132.24892952209018,
+            "median_sum_supervised": 132.24892952209018,
+            "median_sum_topological": 238.81074905097483,
+            "median_sum_final": 363.0159861196695,
+            "min_sum_final": 8.828528763071276,
+            "hessian_mode": "floor",
+            "lambda_hessian_scale": 1.0,
+            "lambda_hessian_absolute": null,
+            "interpretation": "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。median_sum_topological 遠大於 median_sum_supervised 時，Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"
+          },
+          "force_balance": {
+            "rounds_with_lambda": 65,
+            "median_topo_over_supervised_positive": 0.2620447329325715,
+            "median_topo_over_supervised_negative": 22.55571301470761,
+            "interpretation": "拓撲梯度 / 監督梯度的中位數比值，正負例分開。負例的比值遠大於 1 代表：在絕大多數節點上，拓撲項不是監督項的小修正，而是梯度的主導成分。λ_base 的校準論證只有在這個比值 < 1 時才成立。"
+          },
           "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
         },
         "ema_cache": {
@@ -3427,17 +3650,22 @@
         "incremental_refresh": true,
         "trees": 85,
         "threshold": {
-          "value": -0.4234758706580992,
+          "value": -0.36436924496326917,
           "selected_on": "validation",
           "rule": "F1 最大化；測試集直接套用，不重新選"
         },
         "notes": [
           "增量刷新已校準：逐樹貢獻累積等同全量推論。",
           "第 84 輪早停（最佳輪次 54）。"
-        ]
+        ],
+        "min_rounds_before_early_stop": 40,
+        "degeneracy": {
+          "is_degenerate": false,
+          "reasons": []
+        }
       },
       "derivative_check": null,
-      "elapsed_seconds": 3.26
+      "elapsed_seconds": 5.32
     }
   },
   "direction_checks": {
@@ -3447,8 +3675,15 @@
       "status": "FAIL",
       "detail": {
         "wo_signs": 0.907835720703162,
-        "vanilla": 0.8926626864632209
-      }
+        "vanilla": 0.8926626864632209,
+        "negative_edge_ratio": 0.44668004374936726,
+        "_arms": [
+          "wo_signs",
+          "vanilla"
+        ],
+        "note": "這一條的機制前提是強異質性。負邊比例低或圖本質同質時，attraction-only 是合理的平滑器，不成立並不構成反證。"
+      },
+      "conditional_on": "high heterophily (見 negative_edge_ratio 與 94.90% 的獨連比例)"
     },
     "laplacian_adds_over_descriptors": {
       "statement": "Full > w/o Laplacian > vanilla",
@@ -3457,7 +3692,12 @@
       "detail": {
         "full": 0.9138382320604569,
         "wo_laplacian": 0.9180584138857512,
-        "vanilla": 0.8926626864632209
+        "vanilla": 0.8926626864632209,
+        "_arms": [
+          "full",
+          "wo_laplacian",
+          "vanilla"
+        ]
       }
     },
     "corollary4_ap_auc_dissociation": {
@@ -3471,9 +3711,18 @@
         "full_AUC": 0.987187448974224,
         "wo_mu_R@1%": 0.1398176291793313,
         "full_R@1%": 0.14285714285714285,
+        "_arms": [
+          "wo_mu",
+          "full"
+        ],
         "note": "AUC 較高但 AP 較低即 Corollary 4 事先登記的可證偽預測。"
       }
     }
+  },
+  "context": {
+    "negative_edge_ratio": 0.44668004374936726,
+    "snapshot_policy": "full",
+    "transductive": false
   },
   "operating_point_comparison": {
     "note": "機制的證據在操作點：相同 precision 下的 recall 與警示總數，比 AP / ROC-AUC 更能區分『整體排序變好』與『名單頭部變好』。",
@@ -3491,20 +3740,20 @@
       "wo_laplacian": {
         "AP": 0.9180584138857512,
         "ROC_AUC": 0.9867221963748556,
-        "precision": 0.9558823529411765,
-        "recall": 0.790273556231003,
-        "alerts": 272,
-        "alert_rate": 0.05692758476349937,
+        "precision": 0.9621212121212122,
+        "recall": 0.7720364741641338,
+        "alerts": 264,
+        "alert_rate": 0.05525324403516116,
         "Recall@1%": 0.14285714285714285,
         "Recall@5%": 0.7051671732522796
       },
       "wo_signs": {
         "AP": 0.907835720703162,
         "ROC_AUC": 0.9850917627061442,
-        "precision": 0.9550561797752809,
-        "recall": 0.7750759878419453,
-        "alerts": 267,
-        "alert_rate": 0.055881121808287984,
+        "precision": 0.9584905660377359,
+        "recall": 0.7720364741641338,
+        "alerts": 265,
+        "alert_rate": 0.05546253662620343,
         "Recall@1%": 0.14285714285714285,
         "Recall@5%": 0.7051671732522796
       },
@@ -3521,10 +3770,10 @@
       "full": {
         "AP": 0.9138382320604569,
         "ROC_AUC": 0.987187448974224,
-        "precision": 0.9624060150375939,
-        "recall": 0.7781155015197568,
-        "alerts": 266,
-        "alert_rate": 0.05567182921724571,
+        "precision": 0.9656488549618321,
+        "recall": 0.7689969604863222,
+        "alerts": 262,
+        "alert_rate": 0.054834658853076604,
         "Recall@1%": 0.14285714285714285,
         "Recall@5%": 0.7112462006079028
       }

@@ -104,6 +104,28 @@ class ObjectiveConfig:
     gradient_clip: float = 5.0          # θ_grad
     prior_center_mu: float = 0.0        # μ'，由 ingestion 報告讀入
     use_topology: bool = True
+    #: 基礎損失。None = 沿用內建 focal（向後相容）。
+    #: 傳入 model.losses.BaseLoss 的實例即可切換為 WeightedBCE，
+    #: 那會使二階項結構上恆為正，曲率塌陷不可能發生。
+    base_loss: Any = None
+    #: 雙通道模式：拓撲梯度改由 graph.dual_operator 提供，λ_pos / λ_neg 獨立。
+    dual_channel: bool = False
+    lambda_neg_ratio: float = 1.0     # λ_neg = lambda_neg_ratio × λ_t
+    #: λ 同時出現在 Newton 步的分子（力）與分母（曲率）。單獨掃 λ 會把兩個
+    #: 效果綁在一起，無法辨識增益來自哪一個。此係數只縮放曲率分支：
+    #: 1.0 = 兩者同步（原設定），0.0 = 只有力沒有曲率。
+    lambda_hessian_scale: float = 1.0
+    #: 「純阻尼」對照（Phase 4.5 步驟 5c）：拓撲曲率固定為此值，與 λ 的排程無關。
+    #: 設定後即可做到 base_lambda = 0（沒有力）但仍有 λ·L̃_vv（有阻尼），
+    #: 這是辨識「增益來自力還是來自曲率補足」的關鍵對照。
+    #: None = 停用，曲率照常由 lam × lambda_hessian_scale 決定。
+    lambda_hessian_absolute: Optional[float] = None
+    #: 二階項的處置。focal loss 對難正例的真實 Hessian 為負（p=0.0113 時
+    #: h = -3.09e-02），Newton 步在該處無定義。
+    #:   "floor"          : max(h, eps_h)。負曲率被壓成 1e-5，ΣH 由 -263 變成 7.60
+    #:   "focal_curvature": max(h, w_focal * p(1-p))，以同權重的 logloss 曲率為下界
+    #:   "abs"            : |h|
+    hessian_mode: str = "floor"
     #: Theorem 2 的界；違反時裁剪就不再是保險絲而是常規計算的一部分
     require_spectral_bound: bool = True
 
@@ -121,13 +143,17 @@ class CompositeObjective:
                  train_idx: np.ndarray,
                  num_nodes: int,
                  config: ObjectiveConfig,
-                 operator_report: Optional[Dict[str, Any]] = None) -> None:
+                 operator_report: Optional[Dict[str, Any]] = None,
+                 dual: Any = None) -> None:
         self.cfg = config
         self.L = L_tilde
         self.n = int(num_nodes)
         self.y = np.ascontiguousarray(labels_train, dtype=np.float64)
         self.train_idx = np.ascontiguousarray(train_idx, dtype=np.int64)
         self.diag = diag_curvature
+        self.dual = dual
+        if self.cfg.dual_channel and dual is None:
+            raise ValueError("dual_channel=True 但未提供 DualChannelLaplacian。")
         self.audit: Dict[str, Any] = {"rounds": 0, "clip_events": 0,
                                       "max_abs_topological_gradient": 0.0}
         # 力場強度稽核：拓撲梯度相對於監督梯度的量級，正負例分開統計。
@@ -135,6 +161,11 @@ class CompositeObjective:
         # 「λ_base = 0.05 使拓撲項相對監督項為一階小量」，但那是對**平均**而言；
         # 在 focal loss 下，簡單負例的監督梯度可以小到 1e-6，
         # 此時拓撲項不是小的修正項，它就是梯度本身。
+        self.hessian_health: Dict[str, Any] = {
+            "rounds": 0, "negative_raw_fraction": [], "sum_raw": [],
+            "sum_supervised_after_mode": [], "sum_topological": [], "sum_final": [],
+            "all_floored_rounds": 0, "n_train": int(train_idx.shape[0]),
+        }
         self.force_balance: Dict[str, Any] = {
             "samples": 0,
             "median_ratio_positive": [], "median_ratio_negative": [],
@@ -181,11 +212,18 @@ class CompositeObjective:
 
         回傳長度為 |B| 的陣列（已降到 batch）。
         """
-        if lam == 0.0 or not self.cfg.use_topology or self.L is None:
+        if lam == 0.0 or not self.cfg.use_topology:
             return np.zeros(self.train_idx.shape[0], dtype=np.float64)
-
-        centred = f_cache - self.cfg.prior_center_mu     # (f − μ1)
-        g_full = lam * (self.L @ centred)                # 全域空間，一次 SpMV
+        if self.cfg.dual_channel:
+            # 減法式排斥使懲罰項平移不變，因此雙通道**不需要**先驗中心：
+            # 一條負邊要求分離，但不規定分離的中心在哪裡。
+            g_full = self.dual.gradient(f_cache, lam,
+                                        lam * self.cfg.lambda_neg_ratio)
+        else:
+            if self.L is None:
+                return np.zeros(self.train_idx.shape[0], dtype=np.float64)
+            centred = f_cache - self.cfg.prior_center_mu     # (f − μ1)
+            g_full = lam * (self.L @ centred)                # 全域空間，一次 SpMV
         peak = float(np.max(np.abs(g_full))) if g_full.size else 0.0
         self.audit["max_abs_topological_gradient"] = max(
             self.audit["max_abs_topological_gradient"], peak)
@@ -195,6 +233,22 @@ class CompositeObjective:
             np.clip(g_full, -self.cfg.gradient_clip, self.cfg.gradient_clip, out=g_full)
         return g_full[self.train_idx]                    # 再降到 batch
 
+    def _supervised_hessian(self, y: np.ndarray, f: np.ndarray,
+                            h_raw: np.ndarray) -> np.ndarray:
+        """依 hessian_mode 把可能為負的二階項轉成合法的 Newton 分母。"""
+        cfg = self.cfg
+        if cfg.hessian_mode == "abs":
+            return np.abs(h_raw)
+        if cfg.hessian_mode == "focal_curvature":
+            p = np.clip(1.0 / (1.0 + np.exp(-f)), cfg.probability_clip_eps,
+                        1.0 - cfg.probability_clip_eps)
+            q = 1.0 - p
+            w = np.where(y > 0.5,
+                         cfg.focal_alpha * q ** cfg.focal_gamma,
+                         (1.0 - cfg.focal_alpha) * p ** cfg.focal_gamma)
+            return np.maximum(h_raw, w * p * q)
+        return h_raw
+
     def topological_curvature(self, lam: float) -> np.ndarray:
         """
         對角 Hessian 代理：λ_t · L̃_vv。
@@ -202,23 +256,48 @@ class CompositeObjective:
         無自環時 L̃_vv = min(d̄_v, 1)，因此這個代理在絕大多數節點上是**精確**的
         —— 平均絕對度數遠小於 1 的圖上，非對角項的貢獻本來就微不足道。
         """
-        if lam == 0.0 or not self.cfg.use_topology or self.diag is None:
+        if not self.cfg.use_topology:
             return np.zeros(self.train_idx.shape[0], dtype=np.float64)
-        return lam * self.diag[self.train_idx]
+        if self.cfg.dual_channel:
+            # 正的曲率代理 λ_pos + λ_neg。真實對角曲率 λ_pos − λ_neg
+            # 在 λ_neg > λ_pos 時為負，Newton 步進學習器無法接受。
+            lam_h = (self.cfg.lambda_hessian_absolute
+                     if self.cfg.lambda_hessian_absolute is not None
+                     else lam * self.cfg.lambda_hessian_scale)
+            if lam_h == 0.0:
+                return np.zeros(self.train_idx.shape[0], dtype=np.float64)
+            return self.dual.curvature(lam_h, lam_h * self.cfg.lambda_neg_ratio
+                                       )[self.train_idx]
+        if self.diag is None:
+            return np.zeros(self.train_idx.shape[0], dtype=np.float64)
+        if self.cfg.lambda_hessian_absolute is not None:
+            lam_h = float(self.cfg.lambda_hessian_absolute)
+        else:
+            lam_h = lam * self.cfg.lambda_hessian_scale
+        if lam_h == 0.0:
+            return np.zeros(self.train_idx.shape[0], dtype=np.float64)
+        return lam_h * self.diag[self.train_idx]
 
     # ------------------------------------------------------------------
     def grad_hess(self, margin_train: np.ndarray, f_cache: np.ndarray,
                   lam: float) -> Tuple[np.ndarray, np.ndarray]:
         """融合後的 (grad, hess)，長度 |B|，contiguous float32。"""
-        g_sup, h_sup = focal_grad_hess(
-            self.y, margin_train, self.cfg.focal_gamma, self.cfg.focal_alpha,
-            self.cfg.probability_clip_eps)
+        if self.cfg.base_loss is not None:
+            g_sup, h_sup = self.cfg.base_loss.grad_hess(self.y, margin_train)
+        else:
+            g_sup, h_sup = focal_grad_hess(
+                self.y, margin_train, self.cfg.focal_gamma, self.cfg.focal_alpha,
+                self.cfg.probability_clip_eps)
         g_topo = self.topological_gradient(f_cache, lam)
         if lam > 0:
             self._record_force_balance(g_sup, g_topo)
+        h_sup_fixed = (h_sup if self.cfg.base_loss is not None
+                       else self._supervised_hessian(self.y, margin_train, h_sup))
+        h_topo = self.topological_curvature(lam)
         g = g_sup + g_topo
-        h = h_sup + self.topological_curvature(lam)
+        h = h_sup_fixed + h_topo
         np.maximum(h, self.cfg.hessian_floor, out=h)     # Hessian 地板
+        self._record_hessian_health(h_sup, h_sup_fixed, h_topo, h)
 
         # --- 斷言 3：交給編譯核心前必須是 contiguous 單精度 ---
         # advanced indexing 可能回傳非連續視圖，編譯核心消費它是未定義行為。
@@ -227,6 +306,26 @@ class CompositeObjective:
         assert g.flags.c_contiguous and h.flags.c_contiguous
         self.audit["rounds"] += 1
         return g, h
+
+    def _record_hessian_health(self, h_raw: np.ndarray, h_fixed: np.ndarray,
+                               h_topo: np.ndarray, h_final: np.ndarray) -> None:
+        """
+        Newton 分母的健康度。這是 XGBoost 能不能分裂的直接決定因素：
+        `min_child_weight` 要求每個子節點的 Hessian 總和達標，
+        因此 ΣH < 2 × min_child_weight 時**任何分裂都不合法**，
+        每棵樹退化成單一葉子，預測恆為常數，ROC-AUC 永遠是 0.5。
+        """
+        hh = self.hessian_health
+        hh["rounds"] += 1
+        hh["negative_raw_fraction"].append(float(np.mean(h_raw < 0)))
+        hh["sum_raw"].append(float(h_raw.sum()))
+        hh["sum_supervised_after_mode"].append(float(h_fixed.sum()))
+        hh["sum_topological"].append(float(h_topo.sum()))
+        hh["sum_final"].append(float(h_final.sum()))
+        # 「全部被地板壓平」：此時 ΣH 恰等於 n × eps_h，Newton 分母不再攜帶
+        # 任何樣本層級的資訊，退化為常數 × 樣本數。
+        hh["all_floored_rounds"] += int(
+            np.all(h_final <= self.cfg.hessian_floor * (1.0 + 1e-9)))
 
     def _record_force_balance(self, g_sup: np.ndarray, g_topo: np.ndarray) -> None:
         pos = self.y > 0.5
@@ -252,9 +351,48 @@ class CompositeObjective:
     def summary(self) -> Dict[str, Any]:
         out = dict(self.audit)
         out["clip_bound"] = self.cfg.gradient_clip
+        out["base_loss"] = (self.cfg.base_loss.describe()
+                            if self.cfg.base_loss is not None
+                            else {"name": "builtin_focal",
+                                  "gamma": self.cfg.focal_gamma,
+                                  "alpha": self.cfg.focal_alpha,
+                                  "is_convex": False})
+        out["dual_channel"] = self.cfg.dual_channel
+        if self.cfg.dual_channel:
+            out["lambda_neg_ratio"] = self.cfg.lambda_neg_ratio
         out["prior_center_mu"] = self.cfg.prior_center_mu
         out["use_topology"] = self.cfg.use_topology
         out["spectral_bound"] = self.spectral
+        hh = self.hessian_health
+        if hh["rounds"]:
+            def _f(k, fn=np.median):
+                return float(fn(hh[k])) if hh[k] else None
+            out["hessian_health"] = {
+                "rounds": hh["rounds"],
+                "median_negative_raw_fraction": _f("negative_raw_fraction"),
+                "median_sum_raw": _f("sum_raw"),
+                "median_sum_supervised": _f("sum_supervised_after_mode"),
+                "median_sum_topological": _f("sum_topological"),
+                "median_sum_final": _f("sum_final"),
+                "min_sum_final": _f("sum_final", np.min),
+                "all_floored_rounds": hh["all_floored_rounds"],
+                "all_floored_fraction": hh["all_floored_rounds"] / max(hh["rounds"], 1),
+                "n_train_times_eps_h": hh["n_train"] * self.cfg.hessian_floor,
+                "hessian_mode": self.cfg.hessian_mode,
+                "lambda_hessian_scale": self.cfg.lambda_hessian_scale,
+                "lambda_hessian_absolute": self.cfg.lambda_hessian_absolute,
+                "interpretation": (
+                    "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 "
+                    "Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，"
+                    "每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。"
+                    "all_floored_rounds > 0 代表該輪每一個樣本的二階項都低於 eps_h，"
+                    "ΣH 恰等於 n_train × eps_h —— Newton 分母不再攜帶任何樣本層級的"
+                    "資訊，退化為常數乘以樣本數，此時『Newton 步』只是固定步長的"
+                    "梯度下降。"
+                    "median_sum_topological 遠大於 median_sum_supervised 時，"
+                    "Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是"
+                    "『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"),
+            }
         fb = self.force_balance
         if fb["samples"]:
             out["force_balance"] = {
@@ -283,7 +421,14 @@ def verify_gradient(objective: CompositeObjective, margin: np.ndarray,
     """
     以中央差分驗證解析梯度（只驗監督分支：拓撲分支的 f_cache 是延遲量，
     對當前 margin 而言是常數，不參與對 margin 的微分）。
+
+    損失函數取自 objective 的設定，因此換基礎損失時這道檢查會跟著換 ——
+    否則會拿 focal 的解析式去對照 WeightedBCE 的數值導數。
     """
+    _loss = (objective.cfg.base_loss.loss if objective.cfg.base_loss is not None
+             else (lambda yy, ff: focal_loss(yy, ff, objective.cfg.focal_gamma,
+                                             objective.cfg.focal_alpha,
+                                             objective.cfg.probability_clip_eps)))
     rng = np.random.default_rng(0)
     idx = rng.choice(margin.shape[0], size=min(n_probe, margin.shape[0]), replace=False)
     g, _ = objective.grad_hess(margin, f_cache, lam)
@@ -292,10 +437,8 @@ def verify_gradient(objective: CompositeObjective, margin: np.ndarray,
         mp, mm = margin.copy(), margin.copy()
         mp[i] += h
         mm[i] -= h
-        lp = focal_loss(objective.y[i:i + 1], mp[i:i + 1], objective.cfg.focal_gamma,
-                        objective.cfg.focal_alpha, objective.cfg.probability_clip_eps)[0]
-        lm = focal_loss(objective.y[i:i + 1], mm[i:i + 1], objective.cfg.focal_gamma,
-                        objective.cfg.focal_alpha, objective.cfg.probability_clip_eps)[0]
+        lp = _loss(objective.y[i:i + 1], mp[i:i + 1])[0]
+        lm = _loss(objective.y[i:i + 1], mm[i:i + 1])[0]
         num = (lp - lm) / (2 * h)
         ana = float(g[i]) - float(objective.topological_gradient(f_cache, lam)[i])
         errs.append(abs(num - ana) / max(abs(num), 1e-6))
@@ -306,6 +449,10 @@ def verify_gradient(objective: CompositeObjective, margin: np.ndarray,
 def verify_hessian(objective: CompositeObjective, margin: np.ndarray,
                    f_cache: np.ndarray, lam: float,
                    n_probe: int = 20, h: float = 1e-3) -> Dict[str, Any]:
+    _gh = (objective.cfg.base_loss.grad_hess if objective.cfg.base_loss is not None
+           else (lambda yy, ff: focal_grad_hess(yy, ff, objective.cfg.focal_gamma,
+                                                objective.cfg.focal_alpha,
+                                                objective.cfg.probability_clip_eps)))
     rng = np.random.default_rng(1)
     idx = rng.choice(margin.shape[0], size=min(n_probe, margin.shape[0]), replace=False)
     errs = []
@@ -313,16 +460,10 @@ def verify_hessian(objective: CompositeObjective, margin: np.ndarray,
         mp, mm = margin.copy(), margin.copy()
         mp[i] += h
         mm[i] -= h
-        gp, _ = focal_grad_hess(objective.y[i:i + 1], mp[i:i + 1],
-                                objective.cfg.focal_gamma, objective.cfg.focal_alpha,
-                                objective.cfg.probability_clip_eps)
-        gm, _ = focal_grad_hess(objective.y[i:i + 1], mm[i:i + 1],
-                                objective.cfg.focal_gamma, objective.cfg.focal_alpha,
-                                objective.cfg.probability_clip_eps)
+        gp, _ = _gh(objective.y[i:i + 1], mp[i:i + 1])
+        gm, _ = _gh(objective.y[i:i + 1], mm[i:i + 1])
         num = (gp[0] - gm[0]) / (2 * h)
-        _, ha = focal_grad_hess(objective.y[i:i + 1], margin[i:i + 1],
-                                objective.cfg.focal_gamma, objective.cfg.focal_alpha,
-                                objective.cfg.probability_clip_eps)
+        _, ha = _gh(objective.y[i:i + 1], margin[i:i + 1])
         errs.append(abs(num - ha[0]) / max(abs(num), 1e-6))
     return {"max_relative_error": float(max(errs)), "probes": len(errs),
             "passed": bool(max(errs) < 1e-2)}

@@ -88,3 +88,21 @@ graph_construction:
   # 若各型別的異質性行為差異顯著，才有理由展開 R1 / R3。
   relation_policy: "union"   # union | per_relation | subset
   relations: null
+
+# --------------------------------------------------------------------------
+# Phase 4.6 — 基礎損失與雙通道
+# --------------------------------------------------------------------------
+model:
+  base_loss: "weighted_bce"
+  pos_weight: null        # 由訓練先驗推導；oot 為 87.2、random 為 78.0 量級
+
+laplacian:
+  channels: "single"      # 主線；dual 由 --channels dual 開啟
+  lambda_neg_ratio: 5.0   # [SIGN] 參考實作在此資料集上以 λ_neg = 5·λ_pos 起跳
+
+signed_graph:
+  # [SIGN] 邊符號的來源，作為獨立的 ablation 軸（graph/edge_inference.py）
+  #   cosine_percentile : 純特徵，無洩漏風險
+  #   label             : 跨類別 → −1，兩端都須在 m_train 中
+  #   hybrid            : 餘弦為底、標籤覆寫（只可用於訓練期正則化）
+  sign_source: "cosine_percentile"
