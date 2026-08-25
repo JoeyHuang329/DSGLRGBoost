@@ -2,7 +2,7 @@
   "dataset": "amazon",
   "protocol": "random",
   "model_version": "0.4.0-model",
-  "generated_at": "2026-08-25T12:50:03",
+  "generated_at": "2026-08-25T21:18:59",
   "command": "/mnt/d/Projects/DSGLRGBoost-TANET/model/run_train.py --dataset amazon --protocol random --arm all --out-root data/phase46/ablation",
   "environment": {
     "python": "3.11.15",
@@ -1108,7 +1108,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 9.57
+      "elapsed_seconds": 6.86
     },
     "wo_laplacian": {
       "arm": "wo_laplacian",
@@ -1767,7 +1767,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 4.4
+      "elapsed_seconds": 3.63
     },
     "wo_signs": {
       "arm": "wo_signs",
@@ -2670,7 +2670,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 7.23
+      "elapsed_seconds": 6.48
     },
     "wo_mu": {
       "arm": "wo_mu",
@@ -3937,7 +3937,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 9.92
+      "elapsed_seconds": 8.49
     },
     "full": {
       "arm": "full",
@@ -4798,7 +4798,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 6.9
+      "elapsed_seconds": 5.89
     }
   },
   "direction_checks": {

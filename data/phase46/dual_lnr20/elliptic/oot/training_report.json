@@ -1,0 +1,1048 @@
+{
+  "dataset": "elliptic",
+  "protocol": "oot",
+  "model_version": "0.4.0-model",
+  "generated_at": "2026-08-25T15:15:40",
+  "command": "/mnt/d/Projects/DSGLRGBoost-TANET/model/run_train.py --dataset elliptic --protocol oot --arm full --channels dual --lambda-neg-ratio 20 --base-lambda 0.005 --num-rounds 300 --out-root data/phase46/dual_lnr20",
+  "environment": {
+    "python": "3.11.15",
+    "numpy": "2.4.6"
+  },
+  "config_provenance": {
+    "config_dir": "configs",
+    "base": "configs/base.yaml",
+    "dataset_config": "configs/elliptic.yaml",
+    "sign_sensitive_parameters": {
+      "features.normalize": "standard",
+      "features.nan_fill": "zero",
+      "signed_graph.temperature_tau": 1.0,
+      "signed_graph.cos_shift.enabled": false,
+      "signed_graph.cos_shift.quantile_p": 0.25,
+      "signed_graph.cos_shift.kappa": 2.0,
+      "signed_graph.homophilic_override.enabled": false,
+      "signed_graph.homophilic_override.critical_features": null,
+      "signed_graph.homophilic_override.delta": 1e-05,
+      "signed_graph.heterophilic_override.enabled": true,
+      "signed_graph.heterophilic_override.top_k": 3,
+      "signed_graph.heterophilic_override.profiling_metric": "mean_diff",
+      "signed_graph.heterophilic_override.threshold_mode": "quantile",
+      "signed_graph.heterophilic_override.thresholds": null,
+      "signed_graph.heterophilic_override.quantile_p": 0.01,
+      "graph_construction.relations": null
+    }
+  },
+  "mu": -2.0092655381356628,
+  "arms": {
+    "full": {
+      "arm": "full",
+      "settings": {
+        "use_phi": true,
+        "use_topology": true,
+        "operator": "signed",
+        "centre_mu": true
+      },
+      "X_aug_shape": [
+        203769,
+        189
+      ],
+      "mu": -2.0092655381356628,
+      "prior_center_mu": -2.0092655381356628,
+      "best_round": 73,
+      "val": {
+        "n": 7806,
+        "n_positive": 683,
+        "positive_rate": 0.08749679733538304,
+        "AP": 0.8583982967005984,
+        "ROC_AUC": 0.9584660583361716,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.11566617862371889,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 79,
+          "hits": 79,
+          "recall": 0.11566617862371889,
+          "precision": 1.0
+        },
+        "Recall@5%": 0.5695461200585652,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 391,
+          "hits": 389,
+          "recall": 0.5695461200585652,
+          "precision": 0.9948849104859335
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -0.3290268617987677,
+          "TP": 527,
+          "FP": 69,
+          "FN": 156,
+          "TN": 7054,
+          "precision": 0.8842281879194631,
+          "recall": 0.7715959004392386,
+          "f1": 0.8240813135261924,
+          "alerts": 596,
+          "alert_rate": 0.07635152446835768
+        },
+        "Precision": 0.8842281879194631,
+        "Recall": 0.7715959004392386,
+        "F1": 0.8240813135261924,
+        "alerts": 596,
+        "alert_rate": 0.07635152446835768
+      },
+      "test": {
+        "n": 5317,
+        "n_positive": 145,
+        "positive_rate": 0.02727101749106639,
+        "AP": 0.09944585700839378,
+        "ROC_AUC": 0.8584286742939435,
+        "recall_at_k_definition": "Recall@k% = 取分數前 ceil(k% * N_eval) 個節點所涵蓋的真陽性比例；N_eval 為該次評估的節點數，平手以穩定排序處理。",
+        "Recall@1%": 0.034482758620689655,
+        "Recall@1%_detail": {
+          "k_percent": 1.0,
+          "budget": 54,
+          "hits": 5,
+          "recall": 0.034482758620689655,
+          "precision": 0.09259259259259259
+        },
+        "Recall@5%": 0.11724137931034483,
+        "Recall@5%_detail": {
+          "k_percent": 5.0,
+          "budget": 266,
+          "hits": 17,
+          "recall": 0.11724137931034483,
+          "precision": 0.06390977443609022
+        },
+        "threshold_source": "inherited",
+        "point": {
+          "threshold": -0.3290268617987677,
+          "TP": 5,
+          "FP": 154,
+          "FN": 140,
+          "TN": 5018,
+          "precision": 0.031446540880503145,
+          "recall": 0.034482758620689655,
+          "f1": 0.03289473684210526,
+          "alerts": 159,
+          "alert_rate": 0.029904081248824526
+        },
+        "Precision": 0.031446540880503145,
+        "Recall": 0.034482758620689655,
+        "F1": 0.03289473684210526,
+        "alerts": 159,
+        "alert_rate": 0.029904081248824526
+      },
+      "test_bootstrap_ci": {
+        "AP": {
+          "metric": "AP",
+          "point": 0.09944585700839378,
+          "mean": 0.10074404295250255,
+          "std": 0.01074344933778539,
+          "ci_lower": 0.08022862652351112,
+          "ci_upper": 0.12256334669663912,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        },
+        "ROC_AUC": {
+          "metric": "ROC_AUC",
+          "point": 0.8584286742939435,
+          "mean": 0.8586123458049804,
+          "std": 0.010482264058166673,
+          "ci_lower": 0.8383417654843701,
+          "ci_upper": 0.8785984639498147,
+          "alpha": 0.05,
+          "n_boot_effective": 1000,
+          "note": "重抽的是評估節點。兩個 arm 的區間若重疊，它們的差距就不足以支撐任何主張。"
+        }
+      },
+      "history": [
+        {
+          "round": 0,
+          "lambda": 0.0,
+          "rho": 0.1,
+          "val_AP": 0.42553374840437497,
+          "val_ROC_AUC": 0.9030888740390819
+        },
+        {
+          "round": 1,
+          "lambda": 0.0,
+          "rho": 0.1375,
+          "val_AP": 0.43101599725475503,
+          "val_ROC_AUC": 0.9078191838905129
+        },
+        {
+          "round": 2,
+          "lambda": 0.0,
+          "rho": 0.17500000000000002,
+          "val_AP": 0.6266021125673479,
+          "val_ROC_AUC": 0.941779038846588
+        },
+        {
+          "round": 3,
+          "lambda": 0.0,
+          "rho": 0.2125,
+          "val_AP": 0.5097748321979542,
+          "val_ROC_AUC": 0.9108249337257136
+        },
+        {
+          "round": 4,
+          "lambda": 0.0,
+          "rho": 0.25,
+          "val_AP": 0.4988030272546163,
+          "val_ROC_AUC": 0.9133296567385589
+        },
+        {
+          "round": 5,
+          "lambda": 0.0,
+          "rho": 0.2875,
+          "val_AP": 0.4954474930889987,
+          "val_ROC_AUC": 0.9162210182961635
+        },
+        {
+          "round": 6,
+          "lambda": 0.0,
+          "rho": 0.32499999999999996,
+          "val_AP": 0.4753256913976599,
+          "val_ROC_AUC": 0.912419689254429
+        },
+        {
+          "round": 7,
+          "lambda": 0.0,
+          "rho": 0.36249999999999993,
+          "val_AP": 0.5576834030201926,
+          "val_ROC_AUC": 0.9238338510781788
+        },
+        {
+          "round": 8,
+          "lambda": 0.0,
+          "rho": 0.4,
+          "val_AP": 0.6251959481357614,
+          "val_ROC_AUC": 0.9340706255630771
+        },
+        {
+          "round": 9,
+          "lambda": 0.0,
+          "rho": 0.4375,
+          "val_AP": 0.6815313816308385,
+          "val_ROC_AUC": 0.9422758519048988
+        },
+        {
+          "round": 10,
+          "lambda": 0.0,
+          "rho": 0.475,
+          "val_AP": 0.7101242639707898,
+          "val_ROC_AUC": 0.9409912705197462
+        },
+        {
+          "round": 11,
+          "lambda": 0.0,
+          "rho": 0.5125000000000001,
+          "val_AP": 0.6966260729152064,
+          "val_ROC_AUC": 0.9422907542411535
+        },
+        {
+          "round": 12,
+          "lambda": 0.0,
+          "rho": 0.5499999999999999,
+          "val_AP": 0.7103558533940486,
+          "val_ROC_AUC": 0.9438468664703396
+        },
+        {
+          "round": 13,
+          "lambda": 0.0,
+          "rho": 0.5875,
+          "val_AP": 0.7320277162467936,
+          "val_ROC_AUC": 0.9459193189570667
+        },
+        {
+          "round": 14,
+          "lambda": 0.0,
+          "rho": 0.6249999999999999,
+          "val_AP": 0.7306317933183547,
+          "val_ROC_AUC": 0.946434117593616
+        },
+        {
+          "round": 15,
+          "lambda": 0.0,
+          "rho": 0.6625,
+          "val_AP": 0.7360850995560028,
+          "val_ROC_AUC": 0.9490337016848273
+        },
+        {
+          "round": 16,
+          "lambda": 0.0,
+          "rho": 0.7000000000000001,
+          "val_AP": 0.7317908847616362,
+          "val_ROC_AUC": 0.9482370947309655
+        },
+        {
+          "round": 17,
+          "lambda": 0.0,
+          "rho": 0.7374999999999999,
+          "val_AP": 0.7410530058397751,
+          "val_ROC_AUC": 0.9491147909489993
+        },
+        {
+          "round": 18,
+          "lambda": 0.0,
+          "rho": 0.775,
+          "val_AP": 0.7361691582689793,
+          "val_ROC_AUC": 0.9489305158531053
+        },
+        {
+          "round": 19,
+          "lambda": 0.0,
+          "rho": 0.8124999999999999,
+          "val_AP": 0.7449155837456125,
+          "val_ROC_AUC": 0.950366381644926
+        },
+        {
+          "round": 20,
+          "lambda": 0.00025,
+          "rho": 0.85,
+          "val_AP": 0.7738662298644011,
+          "val_ROC_AUC": 0.9519300992043386
+        },
+        {
+          "round": 21,
+          "lambda": 0.0005,
+          "rho": 0.85,
+          "val_AP": 0.7818092311227035,
+          "val_ROC_AUC": 0.9516103670106263
+        },
+        {
+          "round": 22,
+          "lambda": 0.00075,
+          "rho": 0.85,
+          "val_AP": 0.804463579646237,
+          "val_ROC_AUC": 0.9534659648111647
+        },
+        {
+          "round": 23,
+          "lambda": 0.001,
+          "rho": 0.85,
+          "val_AP": 0.8150408544281241,
+          "val_ROC_AUC": 0.9547609264443293
+        },
+        {
+          "round": 24,
+          "lambda": 0.00125,
+          "rho": 0.85,
+          "val_AP": 0.8180900044911966,
+          "val_ROC_AUC": 0.9546556851179515
+        },
+        {
+          "round": 25,
+          "lambda": 0.0015,
+          "rho": 0.85,
+          "val_AP": 0.8215539720580692,
+          "val_ROC_AUC": 0.9557505443463722
+        },
+        {
+          "round": 26,
+          "lambda": 0.0017500000000000003,
+          "rho": 0.85,
+          "val_AP": 0.8221694514429221,
+          "val_ROC_AUC": 0.9560277278007091
+        },
+        {
+          "round": 27,
+          "lambda": 0.002,
+          "rho": 0.85,
+          "val_AP": 0.8286248074891472,
+          "val_ROC_AUC": 0.9575508493406693
+        },
+        {
+          "round": 28,
+          "lambda": 0.00225,
+          "rho": 0.85,
+          "val_AP": 0.8359452525431788,
+          "val_ROC_AUC": 0.9589551632895232
+        },
+        {
+          "round": 29,
+          "lambda": 0.0025,
+          "rho": 0.85,
+          "val_AP": 0.8388474117134933,
+          "val_ROC_AUC": 0.9592593764985841
+        },
+        {
+          "round": 30,
+          "lambda": 0.00275,
+          "rho": 0.85,
+          "val_AP": 0.8414583751965558,
+          "val_ROC_AUC": 0.9590662627756701
+        },
+        {
+          "round": 31,
+          "lambda": 0.003,
+          "rho": 0.85,
+          "val_AP": 0.8376826370527445,
+          "val_ROC_AUC": 0.958813231383539
+        },
+        {
+          "round": 32,
+          "lambda": 0.0032500000000000003,
+          "rho": 0.85,
+          "val_AP": 0.8365939004752253,
+          "val_ROC_AUC": 0.9588409805613926
+        },
+        {
+          "round": 33,
+          "lambda": 0.0035000000000000005,
+          "rho": 0.85,
+          "val_AP": 0.8380356925200945,
+          "val_ROC_AUC": 0.958738103053869
+        },
+        {
+          "round": 34,
+          "lambda": 0.00375,
+          "rho": 0.85,
+          "val_AP": 0.8412680798132706,
+          "val_ROC_AUC": 0.9586657496419843
+        },
+        {
+          "round": 35,
+          "lambda": 0.004,
+          "rho": 0.85,
+          "val_AP": 0.8432049598888772,
+          "val_ROC_AUC": 0.9589949371111133
+        },
+        {
+          "round": 36,
+          "lambda": 0.00425,
+          "rho": 0.85,
+          "val_AP": 0.8467677630177923,
+          "val_ROC_AUC": 0.9593488932908449
+        },
+        {
+          "round": 37,
+          "lambda": 0.0045,
+          "rho": 0.85,
+          "val_AP": 0.851113616478046,
+          "val_ROC_AUC": 0.9597430343910978
+        },
+        {
+          "round": 38,
+          "lambda": 0.00475,
+          "rho": 0.85,
+          "val_AP": 0.8515675927880981,
+          "val_ROC_AUC": 0.960137483815549
+        },
+        {
+          "round": 39,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8523319650039312,
+          "val_ROC_AUC": 0.9599997656736092
+        },
+        {
+          "round": 40,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8535620127496583,
+          "val_ROC_AUC": 0.9602850683318366
+        },
+        {
+          "round": 41,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8518232670051903,
+          "val_ROC_AUC": 0.9603923651528702
+        },
+        {
+          "round": 42,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.853073042487207,
+          "val_ROC_AUC": 0.9602150787388061
+        },
+        {
+          "round": 43,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8528022326170284,
+          "val_ROC_AUC": 0.9599712970726262
+        },
+        {
+          "round": 44,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.852245711351858,
+          "val_ROC_AUC": 0.9603073704488522
+        },
+        {
+          "round": 45,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8533637287234964,
+          "val_ROC_AUC": 0.9604780792800178
+        },
+        {
+          "round": 46,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8542951313564149,
+          "val_ROC_AUC": 0.9603366612476976
+        },
+        {
+          "round": 47,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8545907915550129,
+          "val_ROC_AUC": 0.9604051092197363
+        },
+        {
+          "round": 48,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.854995724887008,
+          "val_ROC_AUC": 0.9608655400226392
+        },
+        {
+          "round": 49,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8556812571550572,
+          "val_ROC_AUC": 0.9614883549033517
+        },
+        {
+          "round": 50,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8563285590591792,
+          "val_ROC_AUC": 0.9619915399950956
+        },
+        {
+          "round": 51,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8566948840370279,
+          "val_ROC_AUC": 0.9620593713187375
+        },
+        {
+          "round": 52,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8567667055509354,
+          "val_ROC_AUC": 0.9619302862543523
+        },
+        {
+          "round": 53,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8571261035874731,
+          "val_ROC_AUC": 0.9621897924546491
+        },
+        {
+          "round": 54,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8577669499601362,
+          "val_ROC_AUC": 0.9624681064310466
+        },
+        {
+          "round": 55,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.858422067137975,
+          "val_ROC_AUC": 0.9627016106239474
+        },
+        {
+          "round": 56,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8592432600500945,
+          "val_ROC_AUC": 0.9627359373846996
+        },
+        {
+          "round": 57,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8605273521784755,
+          "val_ROC_AUC": 0.9629067489905979
+        },
+        {
+          "round": 58,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8617050163465999,
+          "val_ROC_AUC": 0.9631223703799932
+        },
+        {
+          "round": 59,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8625535850406494,
+          "val_ROC_AUC": 0.963283110062078
+        },
+        {
+          "round": 60,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8640050422343529,
+          "val_ROC_AUC": 0.9633668714693026
+        },
+        {
+          "round": 61,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8651005487721853,
+          "val_ROC_AUC": 0.9635082895016227
+        },
+        {
+          "round": 62,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8662997258088848,
+          "val_ROC_AUC": 0.9634746821640001
+        },
+        {
+          "round": 63,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8672486333189969,
+          "val_ROC_AUC": 0.9634839318899513
+        },
+        {
+          "round": 64,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8672102549514336,
+          "val_ROC_AUC": 0.9634269946879852
+        },
+        {
+          "round": 65,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8670702169103072,
+          "val_ROC_AUC": 0.9631682079108178
+        },
+        {
+          "round": 66,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8668467411642897,
+          "val_ROC_AUC": 0.9630360396044488
+        },
+        {
+          "round": 67,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8668639371988085,
+          "val_ROC_AUC": 0.9626913331506683
+        },
+        {
+          "round": 68,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.866743776490585,
+          "val_ROC_AUC": 0.9625129162145435
+        },
+        {
+          "round": 69,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8667248061877997,
+          "val_ROC_AUC": 0.9625836252307036
+        },
+        {
+          "round": 70,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8666268380414907,
+          "val_ROC_AUC": 0.9625808503129182
+        },
+        {
+          "round": 71,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.867103666826159,
+          "val_ROC_AUC": 0.9624310047525092
+        },
+        {
+          "round": 72,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8674399751621533,
+          "val_ROC_AUC": 0.9625265852540047
+        },
+        {
+          "round": 73,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8679596724916255,
+          "val_ROC_AUC": 0.9623872227163403
+        },
+        {
+          "round": 74,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8675903820428377,
+          "val_ROC_AUC": 0.962269442872562
+        },
+        {
+          "round": 75,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8672275311020876,
+          "val_ROC_AUC": 0.961942208123356
+        },
+        {
+          "round": 76,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8673693155605747,
+          "val_ROC_AUC": 0.9619827013680756
+        },
+        {
+          "round": 77,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8671764575980695,
+          "val_ROC_AUC": 0.9620694432425511
+        },
+        {
+          "round": 78,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8670112334499623,
+          "val_ROC_AUC": 0.9617391252513613
+        },
+        {
+          "round": 79,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8668531080481671,
+          "val_ROC_AUC": 0.9617557747580734
+        },
+        {
+          "round": 80,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.866450095650078,
+          "val_ROC_AUC": 0.961565847051876
+        },
+        {
+          "round": 81,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8659580027313284,
+          "val_ROC_AUC": 0.9612945217573081
+        },
+        {
+          "round": 82,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8655648250324024,
+          "val_ROC_AUC": 0.9614213457775721
+        },
+        {
+          "round": 83,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8655144536525269,
+          "val_ROC_AUC": 0.9613649224492699
+        },
+        {
+          "round": 84,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8650748191834208,
+          "val_ROC_AUC": 0.9610880473191313
+        },
+        {
+          "round": 85,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8647609953436571,
+          "val_ROC_AUC": 0.9610413875904443
+        },
+        {
+          "round": 86,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8640898770629049,
+          "val_ROC_AUC": 0.9607410798212295
+        },
+        {
+          "round": 87,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8640274963828823,
+          "val_ROC_AUC": 0.9606989421807853
+        },
+        {
+          "round": 88,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8639053566833765,
+          "val_ROC_AUC": 0.960657832287669
+        },
+        {
+          "round": 89,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8636477626491796,
+          "val_ROC_AUC": 0.9607256636113108
+        },
+        {
+          "round": 90,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8632224624029946,
+          "val_ROC_AUC": 0.9604691378782649
+        },
+        {
+          "round": 91,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8629696011597974,
+          "val_ROC_AUC": 0.9603018206132815
+        },
+        {
+          "round": 92,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.862686448056186,
+          "val_ROC_AUC": 0.960159580383099
+        },
+        {
+          "round": 93,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8621126224243293,
+          "val_ROC_AUC": 0.960217545332393
+        },
+        {
+          "round": 94,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8621492027739139,
+          "val_ROC_AUC": 0.96004508933077
+        },
+        {
+          "round": 95,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8619007994762417,
+          "val_ROC_AUC": 0.9599326537730968
+        },
+        {
+          "round": 96,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.861356823919008,
+          "val_ROC_AUC": 0.9595453985799409
+        },
+        {
+          "round": 97,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8610589281934174,
+          "val_ROC_AUC": 0.959569447867414
+        },
+        {
+          "round": 98,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8601724962753936,
+          "val_ROC_AUC": 0.9594876391801125
+        },
+        {
+          "round": 99,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.859065969247393,
+          "val_ROC_AUC": 0.959390619832358
+        },
+        {
+          "round": 100,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.859027597157113,
+          "val_ROC_AUC": 0.9591517713533521
+        },
+        {
+          "round": 101,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8586485631619486,
+          "val_ROC_AUC": 0.9589398498543373
+        },
+        {
+          "round": 102,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8587019675170983,
+          "val_ROC_AUC": 0.9586946293418984
+        },
+        {
+          "round": 103,
+          "lambda": 0.005,
+          "rho": 0.85,
+          "val_AP": 0.8583982967005984,
+          "val_ROC_AUC": 0.9584660583361716
+        }
+      ],
+      "trainer": {
+        "schedule": {
+          "base_lambda": 0.005,
+          "cold_rounds": 20,
+          "ramp_rounds": 20,
+          "nnz_gate": 5000,
+          "snapshot_nnz": 174856,
+          "g_nnz": 1.0,
+          "gate_note": "g_NNZ = 0 代表訓練快照的邊數低於閾值，拓撲統計全是雜訊，力場整輪關閉。",
+          "first_round_with_lambda": 20,
+          "tracking_bias_at_lambda_onset": 0.17647058823529416
+        },
+        "objective": {
+          "rounds": 104,
+          "clip_events": 0,
+          "max_abs_topological_gradient": 4.655293290085355,
+          "clip_bound": 5.0,
+          "base_loss": {
+            "name": "WeightedBCE(pos_weight=7.45784)",
+            "is_convex": true,
+            "pos_weight": 7.457837837837837,
+            "derived_from_prior": true,
+            "note": "h = w·p(1−p) > 0 恆成立，不存在曲率塌陷。"
+          },
+          "dual_channel": true,
+          "lambda_neg_ratio": 20.0,
+          "prior_center_mu": -2.0092655381356628,
+          "use_topology": true,
+          "spectral_bound": {
+            "estimated_lambda_max_of_symmetric_part": 1.800906578909793,
+            "rayleigh_quotient": 1.8013591097949033,
+            "theorem2_bound": 2.0,
+            "within_bound": true,
+            "iterations": 50,
+            "note": "界為 dimension-free：不涉及 N、邊數或度數分佈。"
+          },
+          "hessian_health": {
+            "rounds": 104,
+            "median_negative_raw_fraction": 0.0,
+            "median_sum_raw": 7116.679751521873,
+            "median_sum_supervised": 7116.679751521873,
+            "median_sum_topological": 1219.990034127608,
+            "median_sum_final": 7961.354968054055,
+            "min_sum_final": 5434.388211246922,
+            "all_floored_rounds": 0,
+            "all_floored_fraction": 0.0,
+            "n_train_times_eps_h": 0.31294000000000005,
+            "hessian_mode": "floor",
+            "lambda_hessian_scale": 1.0,
+            "lambda_hessian_absolute": null,
+            "interpretation": "ΣH 是 Newton 分母的總量。min_child_weight 要求每個子節點的 Hessian 總和達標，因此 ΣH < 2 × min_child_weight 時任何分裂都不合法，每棵樹退化為單一葉子、預測恆為常數、ROC-AUC 永遠是 0.5。all_floored_rounds > 0 代表該輪每一個樣本的二階項都低於 eps_h，ΣH 恰等於 n_train × eps_h —— Newton 分母不再攜帶任何樣本層級的資訊，退化為常數乘以樣本數，此時『Newton 步』只是固定步長的梯度下降。median_sum_topological 遠大於 median_sum_supervised 時，Newton 分母幾乎完全由圖提供 —— 此時『拓撲增益』有一部分是『圖讓樹得以分裂』，而不是拓撲先驗本身的貢獻。"
+          },
+          "force_balance": {
+            "rounds_with_lambda": 84,
+            "median_topo_over_supervised_positive": 0.002791920024801509,
+            "median_topo_over_supervised_negative": 0.41644459016261093,
+            "interpretation": "拓撲梯度 / 監督梯度的中位數比值，正負例分開。負例的比值遠大於 1 代表：在絕大多數節點上，拓撲項不是監督項的小修正，而是梯度的主導成分。λ_base 的校準論證只有在這個比值 < 1 時才成立。"
+          },
+          "clip_interpretation": "θ_grad 是異常保險絲而非常規計算的一部分：被裁剪的量已含 λ_t，而 Theorem 2 給出 ‖L̃x‖_∞ ≤ 2‖x‖_∞。clip_events > 0 本身就是診斷訊號，應追查而非放寬界限。"
+        },
+        "ema_cache": {
+          "updates": 104,
+          "rho_init": 0.1,
+          "rho_final": 0.85,
+          "identity_assertions": "每次更新前後皆檢查"
+        },
+        "incremental_refresh": true,
+        "trees": 104,
+        "threshold": {
+          "value": -0.3290268617987677,
+          "selected_on": "validation",
+          "rule": "F1 最大化；測試集直接套用，不重新選"
+        },
+        "notes": [
+          "增量刷新已校準：逐樹貢獻累積等同全量推論。",
+          "第 103 輪早停（最佳輪次 73）。"
+        ],
+        "min_rounds_before_early_stop": 40,
+        "degeneracy": {
+          "is_degenerate": false,
+          "reasons": []
+        }
+      },
+      "derivative_check": null,
+      "elapsed_seconds": 37.21
+    }
+  },
+  "direction_checks": {
+    "signs_are_a_precondition": {
+      "statement": "w/o signs 的測試 AP 應低於 vanilla —— 符號語義是 Laplacian 的前提而非增強",
+      "holds": null,
+      "status": "N/A",
+      "detail": {
+        "wo_signs": null,
+        "vanilla": null,
+        "negative_edge_ratio": 0.17661389943725123,
+        "_arms": [
+          "wo_signs",
+          "vanilla"
+        ],
+        "note": "這一條的機制前提是強異質性。負邊比例低或圖本質同質時，attraction-only 是合理的平滑器，不成立並不構成反證。"
+      },
+      "conditional_on": "high heterophily (見 negative_edge_ratio 與 94.90% 的獨連比例)"
+    },
+    "laplacian_adds_over_descriptors": {
+      "statement": "Full > w/o Laplacian > vanilla",
+      "holds": null,
+      "status": "N/A",
+      "detail": {
+        "full": 0.09944585700839378,
+        "wo_laplacian": null,
+        "vanilla": null,
+        "_arms": [
+          "full",
+          "wo_laplacian",
+          "vanilla"
+        ]
+      }
+    },
+    "corollary4_ap_auc_dissociation": {
+      "statement": "w/o μ 的 ROC-AUC 可能高於 Full，但 AP 與 Recall@1% 較低",
+      "holds": null,
+      "status": "N/A",
+      "detail": {
+        "wo_mu_AP": null,
+        "full_AP": 0.09944585700839378,
+        "wo_mu_AUC": null,
+        "full_AUC": 0.8584286742939435,
+        "wo_mu_R@1%": null,
+        "full_R@1%": 0.034482758620689655,
+        "_arms": [
+          "wo_mu",
+          "full"
+        ],
+        "note": "AUC 較高但 AP 較低即 Corollary 4 事先登記的可證偽預測。"
+      }
+    }
+  },
+  "context": {
+    "negative_edge_ratio": 0.17661389943725123,
+    "snapshot_policy": "pit",
+    "transductive": false
+  },
+  "operating_point_comparison": {
+    "note": "機制的證據在操作點：相同 precision 下的 recall 與警示總數，比 AP / ROC-AUC 更能區分『整體排序變好』與『名單頭部變好』。",
+    "rows": {
+      "full": {
+        "AP": 0.09944585700839378,
+        "ROC_AUC": 0.8584286742939435,
+        "precision": 0.031446540880503145,
+        "recall": 0.034482758620689655,
+        "alerts": 159,
+        "alert_rate": 0.029904081248824526,
+        "Recall@1%": 0.034482758620689655,
+        "Recall@5%": 0.11724137931034483
+      }
+    }
+  },
+  "acceptance_note": "初步實驗的 0.0275 / 0.0284 / 0.0232 / 0.0375 / 0.0388 產生於三個已被推翻的前提（切分點固定、特徵未標準化、-1 不視為缺失），不再是目標。本階段只要求方向性成立；方向不成立比數字不同更值得警覺。"
+}

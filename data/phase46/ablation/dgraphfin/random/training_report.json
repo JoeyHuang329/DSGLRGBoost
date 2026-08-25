@@ -2,7 +2,7 @@
   "dataset": "dgraphfin",
   "protocol": "random",
   "model_version": "0.4.0-model",
-  "generated_at": "2026-08-25T12:38:36",
+  "generated_at": "2026-08-25T20:03:38",
   "command": "/mnt/d/Projects/DSGLRGBoost-TANET/model/run_train.py --dataset dgraphfin --protocol random --arm all --out-root data/phase46/ablation",
   "environment": {
     "python": "3.11.15",
@@ -1705,7 +1705,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 229.75
+      "elapsed_seconds": 354.32
     },
     "wo_laplacian": {
       "arm": "wo_laplacian",
@@ -3330,7 +3330,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 280.28
+      "elapsed_seconds": 444.28
     },
     "wo_signs": {
       "arm": "wo_signs",
@@ -5458,7 +5458,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 395.73
+      "elapsed_seconds": 620.75
     },
     "wo_mu": {
       "arm": "wo_mu",
@@ -7586,7 +7586,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 402.26
+      "elapsed_seconds": 6203.64
     },
     "full": {
       "arm": "full",
@@ -9826,7 +9826,7 @@
         }
       },
       "derivative_check": null,
-      "elapsed_seconds": 420.13
+      "elapsed_seconds": 362.87
     }
   },
   "direction_checks": {
