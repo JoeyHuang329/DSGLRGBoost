@@ -214,7 +214,12 @@ BACKEND_REGISTRY: Dict[str, Any] = {
 def make_backend(name: str, base_score: float, learning_rate: float,
                  params: Optional[Dict[str, Any]] = None, seed: int = 0):
     if name == "xgboost":
-        return XGBoostBackend(params or {}, base_score, learning_rate)
+        # seed 必須進 params 才會生效（subsample/colsample 的抽樣由它控制）。
+        # 歷史注意：2026-08-25 的 phase45/46 批次跑在本修正之前，--seed 從未
+        # 傳入 xgboost，全部等效於 XGBoost 預設 seed=0。
+        p = dict(params or {})
+        p.setdefault("seed", int(seed))
+        return XGBoostBackend(p, base_score, learning_rate)
     if name == "stump":
         return StumpBackend(base_score, learning_rate,
                             reg_lambda=(params or {}).get("reg_lambda", 1.0), seed=seed)
